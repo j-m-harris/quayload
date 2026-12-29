@@ -1,0 +1,64 @@
+# Builds the AppImage. A tag such as v1.2.3 also releases it. Started by hand, it only keeps the file with the run.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUST: 1.100.0
+
+jobs:
+  tests:
+    uses: ./.github/workflows/test.yml
+
+  appimage:
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the version
+        if: github.ref_type == 'tag'
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" crates/app/Cargo.toml
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb xauth mesa-vulkan-drivers fonts-dejavu-core pkg-config \
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libfontconfig-dev libfreetype-dev
+      - name: Get the AppImage tools
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" \
+            https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          curl -fsSL -o "$RUNNER_TEMP/runtime" \
+            https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          sha256sum -c - <<END
+          ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  $RUNNER_TEMP/appimagetool
+          2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  $RUNNER_TEMP/runtime
+          END
+          chmod +x "$RUNNER_TEMP/appimagetool"
+      - run: APPIMAGETOOL="$RUNNER_TEMP/appimagetool" RUNTIME="$RUNNER_TEMP/runtime" packaging/appimage.sh
+      - name: Check that it starts and stays open
+        run: |
+          status=0
+          xvfb-run -a -s "-screen 0 1920x1080x24" \
+            timeout 15 dist/*.AppImage --appimage-extract-and-run || status=$?
+          test "$status" = 124
+      - uses: actions/upload-artifact@v7
+        with:
+          name: appimage
+          path: dist
+      - name: Release it
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "QuayLoad ${GITHUB_REF_NAME#v}" \
+            --notes "Download the AppImage, make it executable and run it. The README has the requirements."

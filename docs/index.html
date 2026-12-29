@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>QuayLoad: sync your music to an Android phone over USB</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A Linux app that syncs music to an Android phone over USB, copies photos off it, and shows what is using its space.">
+<meta property="og:title" content="QuayLoad">
+<meta property="og:description" content="Sync music to your Android phone over USB, copy photos off it, and see what is using its space.">
+<meta property="og:image" content="https://j-m-harris.github.io/quayload/images/space.png">
+<style>
+:root{color-scheme:light;--sea:#1a57b0;--deep:#0f3468;--sky:#d9ecff;--ink:#10233d;--buoy:#ff6b35}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 system-ui,"Noto Sans","Segoe UI",sans-serif;overflow-x:clip}
+img,svg{display:block;max-width:100%;height:auto}
+h1,h2{line-height:1.1;margin:0 0 16px;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,54px)}h2{font-size:clamp(27px,3.2vw,38px)}
+p{margin:0 0 16px;max-width:62ch}
+a{color:inherit}
+.band{padding:clamp(44px,6vw,84px) max(5vw,18px)}
+.in{max-width:1200px;margin:auto}
+.hero{background:var(--sky);padding-bottom:0}
+.hero p{font-size:19px}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px}
+.go a{padding:12px 22px;border-radius:8px;font-weight:650;text-decoration:none;border:2px solid var(--deep)}
+.go a:first-child{background:var(--deep);color:#fff}
+a:focus-visible{outline:3px solid var(--buoy);outline-offset:3px}
+.small{font-size:15px}
+.scene{width:100vw;max-width:none;margin-left:calc(50% - 50vw);margin-top:20px;height:clamp(220px,32vw,430px)}
+.use{display:grid;gap:clamp(24px,4vw,60px);align-items:center}
+.use+.use{margin-top:clamp(56px,8vw,110px)}
+.shot{border-radius:10px;border:1px solid #c3d0e0;box-shadow:0 14px 40px #10233d2b}
+.sea{background:var(--sea);color:#fff}
+.facts{display:grid;gap:28px;padding:0;margin:32px 0 0;list-style:none}
+.facts strong{display:block;font-size:20px;margin-bottom:4px}
+ol{padding-left:1.3em;max-width:62ch}li{margin-bottom:10px}
+.facts li{margin:0}
+code{background:#e8eff8;padding:2px 6px;border-radius:4px;overflow-wrap:anywhere}
+footer{background:var(--deep);color:#fff}footer p{margin:0}
+@media(min-width:900px){.use{grid-template-columns:4fr 7fr}.use.flip{grid-template-columns:7fr 4fr}.flip .shot{order:-1}
+.facts{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header class="band hero"><div class="in">
+<h1>Your music library, loaded onto your phone</h1>
+<p>QuayLoad keeps a music folder on your Android phone matching the one on your computer. It works over a USB cable
+and shows you every change before it makes one.</p>
+<div class="go">
+<a href="https://github.com/j-m-harris/quayload/releases/latest">Download for Linux</a>
+<a href="https://github.com/j-m-harris/quayload">View the source</a>
+</div>
+<p class="small">Free and open source. No account, no phone app and no USB debugging.</p>
+</div>
+<svg class="scene" viewBox="0 0 1600 430" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A phone moored at a quay while a crane loads crates of music onto it">
+<defs>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#338ced"/><stop offset="1" stop-color="#1a57b0"/></linearGradient>
+<linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cc0ff"/><stop offset="1" stop-color="#338ced"/></linearGradient>
+</defs>
+<circle cx="1330" cy="110" r="52" fill="#fff"/>
+<path d="M0 300Q180 225 380 285T800 270T1200 285T1600 250V430H0Z" fill="#a9d1f7"/>
+<rect y="318" width="1600" height="112" fill="url(#w)"/>
+<path d="M0 430V292H600V430Z" fill="#54657c"/><path d="M0 292H600V310H0Z" fill="#8395ab"/>
+<path d="M150 310V430M300 310V430M450 310V430" stroke="#43536a" stroke-width="6"/>
+<g fill="#ff6b35"><rect x="90" y="236" width="104" height="56"/><rect x="142" y="180" width="104" height="56" fill="#f7b32b"/><rect x="198" y="236" width="104" height="56" fill="#2a9d8f"/></g>
+<g stroke="#10233d" stroke-opacity=".22" stroke-width="5"><path d="M116 236v56M142 236v56M168 236v56M168 180v56M194 180v56M220 180v56M224 236v56M250 236v56M276 236v56"/></g>
+<g stroke="#0f3468" stroke-width="13" fill="none" stroke-linejoin="round"><path d="M392 292V52M472 292V52M392 52H880M392 52L300 98H392M392 292L472 206L392 128L472 52M432 8L880 52M432 8L392 52M432 8L472 52" /></g>
+<path d="M790 56V150" stroke="#0f3468" stroke-width="4"/>
+<path d="M790 118L738 150H842Z" fill="none" stroke="#0f3468" stroke-width="4"/>
+<rect x="736" y="150" width="108" height="60" fill="#ff6b35"/><path d="M736 196H844V210H736Z" fill="#d9501d"/>
+<path d="M784 194V165L806 160V189" fill="none" stroke="#fff" stroke-width="5"/><circle cx="778" cy="194" r="7" fill="#fff"/><circle cx="800" cy="189" r="7" fill="#fff"/>
+<path d="M556 292V270H584V292Z" fill="#10233d"/><path d="M548 262H592V274H548Z" fill="#10233d"/>
+<path d="M572 284Q625 345 682 318" fill="none" stroke="#10233d" stroke-width="7"/>
+<rect x="672" y="264" width="560" height="104" rx="26" fill="#10233d"/><rect x="684" y="274" width="536" height="84" rx="17" fill="url(#s)"/>
+<circle cx="1198" cy="316" r="7" fill="#10233d"/>
+<g><rect x="880" y="214" width="92" height="50" fill="#2a9d8f"/><rect x="976" y="214" width="92" height="50" fill="#f7b32b"/><rect x="928" y="164" width="92" height="50" fill="#ff6b35"/><path d="M880 254H972V264H880Z" fill="#1f7a70"/><path d="M976 254H1068V264H976Z" fill="#cf8f14"/><path d="M928 204H1020V214H928Z" fill="#d9501d"/></g>
+<path d="M600 346Q660 330 720 346T840 346T960 346T1080 346T1200 346T1320 346T1440 346T1600 346V430H600Z" fill="#1a57b0"/>
+<path d="M700 384q30-10 60 0t60 0M1000 396q30-10 60 0t60 0M1330 378q30-10 60 0t60 0" fill="none" stroke="#7cc0ff" stroke-width="5" stroke-linecap="round"/>
+</svg>
+</header>
+
+<main>
+<section class="band"><div class="in">
+<div class="use"><div>
+<h2>Send only what's changed</h2>
+<p>Pick your music folder and press Compare. QuayLoad lists what it would upload, overwrite, move or delete, and
+estimates how long that will take.</p>
+<p>Nothing on the phone changes until you approve it. Files that match are left alone, and deleting extra files from the
+phone is an option you turn on.</p>
+</div><img class="shot" src="images/sync.png" width="1450" height="975" alt="The Sync tab, listing eleven new songs to upload before anything is sent"></div>
+
+<div class="use flip"><div>
+<h2>Copy photos and folders to your computer</h2>
+<p>Browse the phone with a folder tree and a sortable list. Select a few files or a whole folder and choose where to put
+them. Dates are kept.</p>
+<p>Files already on your computer are never overwritten. If a download stops, start it again to fetch the rest.</p>
+</div><img class="shot" src="images/browse.png" width="1450" height="975" loading="lazy" alt="The Browse tab, showing a camera folder beside a tree of the phone's folders"></div>
+
+<div class="use"><div>
+<h2>Clear out photos you've already copied</h2>
+<p>Before emptying a folder, QuayLoad looks for a copy of each file on your computer. By default it only offers to delete
+files with a copy of the same name, size and date.</p>
+<p>You see both lists first: what would go and what would stay.</p>
+</div><img class="shot" src="images/delete.png" width="1450" height="975" loading="lazy" alt="A report offering to delete 90 files that have a copy, and to keep 50"></div>
+
+<div class="use flip"><div>
+<h2>See what's filling the phone</h2>
+<p>The Space map draws every file at its relative size, coloured by type. Large videos stand out straight away.</p>
+<p>Double-click to go into a folder, or open anything in the Browse tab to copy or delete it.</p>
+</div><img class="shot" src="images/space.png" width="1450" height="975" loading="lazy" alt="The Space tab, with a map where videos take up most of the used space"></div>
+<p class="small" style="margin-top:48px">These pictures use made-up files on a simulated phone, so the times in them aren't typical.</p>
+</div></section>
+
+<section class="band sea"><div class="in">
+<h2>Made for long transfers</h2>
+<ul class="facts">
+<li><strong>Know how long is left</strong>Every operation shows its progress, speed, current file and time left. You can stop it at any point.</li>
+<li><strong>Pull the cable by accident</strong>QuayLoad says what had finished and waits for the phone. A sync compares again before asking to carry on.</li>
+<li><strong>Leave files out</strong>Skip file types you don't want on the phone. The comparison lists what was skipped.</li>
+</ul>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Get started</h2>
+<ol>
+<li>Download the AppImage from the <a href="https://github.com/j-m-harris/quayload/releases/latest">latest release</a>.</li>
+<li>Make it executable: <code>chmod +x QuayLoad-*.AppImage</code></li>
+<li>Connect and unlock the phone, then set its USB mode to "File transfer".</li>
+<li>Run the AppImage, choose your music folder and press Compare.</li>
+</ol>
+<p>It needs a 64-bit x86 PC with a recent Linux desktop, such as Ubuntu 24.04 or newer, and a graphics driver with Vulkan.
+It has been tested with a Google Pixel. Other Android phones should work, and
+<a href="https://github.com/j-m-harris/quayload/issues">reports about them</a> are welcome.</p>
+</div></section>
+</main>
+<footer class="band"><div class="in"><p>QuayLoad is free software under the <a href="https://github.com/j-m-harris/quayload/blob/main/LICENSE">GNU GPL</a>, version 3 or later. Android is a trademark of Google LLC.</p></div></footer>
+</body>
+</html>

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=QuayLoad
+GenericName=Phone file manager
+Comment=Sync music to an Android phone and browse its files
+Exec=quayload
+Icon=quayload
+Terminal=false
+Categories=Utility;FileTools;
+Keywords=phone;music;sync;USB;Pixel;
+StartupWMClass=quayload

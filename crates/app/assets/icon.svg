@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#338ced"/>
+      <stop offset="1" stop-color="#1a57b0"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#back)"/>
+  <!-- Phone -->
+  <rect x="108" y="32" width="112" height="192" rx="22" fill="#fff"/>
+  <rect x="120" y="46" width="88" height="164" rx="11" fill="#12305c"/>
+  <!-- Music note -->
+  <g fill="#1fd6b0" transform="translate(8 0)">
+    <ellipse cx="146" cy="168" rx="18" ry="14" transform="rotate(-18 146 168)"/>
+    <path d="M154 86h10c2 17 24 21 24 43 0 8-3 14-7 19 1-16-9-22-17-25v45h-10z"/>
+  </g>
+  <!-- Arrow into the phone -->
+  <path d="M34 128h48M58 102l26 26-26 26" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
