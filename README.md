@@ -30,7 +30,7 @@ with [`gpui-component`](https://crates.io/crates/gpui-component) for the interfa
 
 Download the AppImage from the [latest release](https://github.com/j-m-harris/quayload/releases/latest), make it
 executable and run it. It needs 64-bit x86 Linux with glibc 2.39 or newer, such as Ubuntu 24.04, and a Vulkan driver.
-It has been tested with a Google Pixel. Other phones and files over 4 GB haven't been tried.
+It has been tested with a Google Pixel.
 
 If the app can't open the phone, close any file manager that is showing it. Some systems also need the `libmtp` package,
 whose device rules let users open phones.
