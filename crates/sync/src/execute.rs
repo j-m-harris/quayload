@@ -213,6 +213,8 @@ async fn send(
             Ok(0) => None,
             Ok(read) => {
                 chunk.truncate(read);
+                #[cfg(feature = "virtual-device")]
+                crate::session::simulate_cable(read);
                 Some(Ok(Bytes::from(chunk)))
             }
             Err(e) => Some(Err(e)),

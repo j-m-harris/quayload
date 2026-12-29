@@ -27,8 +27,12 @@ a{color:inherit}
 a:focus-visible{outline:3px solid var(--buoy);outline-offset:3px}
 .small{font-size:15px}
 .scene{width:100vw;max-width:none;margin-left:calc(50% - 50vw);margin-top:20px;height:clamp(220px,32vw,430px)}
-.use{display:grid;gap:clamp(24px,4vw,60px);align-items:center}
-.use+.use{margin-top:clamp(56px,8vw,110px)}
+.tabs{padding-block:0;border-bottom:1px solid #c3d0e0}.tabs .in{display:flex;flex-wrap:wrap;gap:4px 28px}
+.tabs a{padding:16px 0;font-weight:650;text-decoration:none}.tabs a:hover{text-decoration:underline}
+.tint{background:#eef5fc}.top{margin-bottom:28px}
+video{display:block;width:100%;height:auto;background:#fff}
+.pair{display:grid;gap:28px}figure{margin:0}figcaption{margin-top:12px;font-size:15px}
+.list{list-style:none;padding:0;margin:40px 0 0;display:grid;gap:22px 40px}.list li{margin:0}.list strong{display:block}
 .shot{border-radius:10px;border:1px solid #c3d0e0;box-shadow:0 14px 40px #10233d2b}
 .sea{background:var(--sea);color:#fff}
 .facts{display:grid;gap:28px;padding:0;margin:32px 0 0;list-style:none}
@@ -37,8 +41,7 @@ ol{padding-left:1.3em;max-width:62ch}li{margin-bottom:10px}
 .facts li{margin:0}
 code{background:#e8eff8;padding:2px 6px;border-radius:4px;overflow-wrap:anywhere}
 footer{background:var(--deep);color:#fff}footer p{margin:0}
-@media(min-width:900px){.use{grid-template-columns:4fr 7fr}.use.flip{grid-template-columns:7fr 4fr}.flip .shot{order:-1}
-.facts{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.pair{grid-template-columns:1fr 1fr}.list,.facts{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -79,36 +82,52 @@ and shows you every change before it makes one.</p>
 </svg>
 </header>
 
+<nav class="band tabs" aria-label="Features"><div class="in"><a href="#sync">Sync</a><a href="#browse">Browse</a><a href="#space">Space</a><a href="#start">Get started</a></div></nav>
 <main>
-<section class="band"><div class="in">
-<div class="use"><div>
-<h2>Send only what's changed</h2>
-<p>Pick your music folder and press Compare. QuayLoad lists what it would upload, overwrite, move or delete, and
-estimates how long that will take.</p>
-<p>Nothing on the phone changes until you approve it. Files that match are left alone, and deleting extra files from the
-phone is an option you turn on.</p>
-</div><img class="shot" src="images/sync.png" width="1450" height="975" alt="The Sync tab, listing eleven new songs to upload before anything is sent"></div>
+<section class="band" id="sync"><div class="in">
+<div class="top"><h2>Sync: send only what's changed</h2>
+<p>Pick your music folder and press Compare. QuayLoad lists everything it would do and estimates how long that will take.
+Nothing on the phone changes until you approve it.</p></div>
+<video class="shot" controls muted loop playsinline preload="none" width="1450" height="974" poster="images/sync.png" aria-label="A clip of comparing two folders, approving the changes and watching the songs being sent"><source src="images/sync.mp4" type="video/mp4"></video>
+<ul class="list">
+<li><strong>Same folders on both sides.</strong> The phone's copy follows the structure of the one on your computer.</li>
+<li><strong>Moves instead of resending.</strong> If you've reorganised your library, songs already on the phone are moved into place.</li>
+<li><strong>No surprise deletions.</strong> Files that are only on the phone stay there, unless you choose to delete them.</li>
+<li><strong>Changes you can't undo are listed.</strong> Files to be overwritten or deleted have their own lists to check first.</li>
+<li><strong>Skip what you don't want.</strong> Leave out file types such as <code>nfo</code>, and see which files were skipped.</li>
+<li><strong>Works with a library you've already copied.</strong> Accept files of the same size, so the first sync doesn't send everything again.</li>
+</ul>
+</div></section>
 
-<div class="use flip"><div>
-<h2>Copy photos and folders to your computer</h2>
-<p>Browse the phone with a folder tree and a sortable list. Select a few files or a whole folder and choose where to put
-them. Dates are kept.</p>
-<p>Files already on your computer are never overwritten. If a download stops, start it again to fetch the rest.</p>
-</div><img class="shot" src="images/browse.png" width="1450" height="975" loading="lazy" alt="The Browse tab, showing a camera folder beside a tree of the phone's folders"></div>
+<section class="band tint" id="browse"><div class="in">
+<div class="top"><h2>Browse: copy photos off, then clear them out</h2>
+<p>Look through the phone's folders, copy what you want to your computer, and delete what you no longer need on the
+phone.</p></div>
+<div class="pair"><figure><img class="shot" src="images/browse.png" width="1450" height="975" loading="lazy" alt="The Browse tab, showing a camera folder beside a tree of the phone's folders"><figcaption>A folder tree beside a list you can sort</figcaption></figure>
+<figure><img class="shot" src="images/delete.png" width="1450" height="975" loading="lazy" alt="A report offering to delete 90 files that have a copy, and to keep 50"><figcaption>What would go and what would stay, before anything is deleted</figcaption></figure></div>
+<ul class="list">
+<li><strong>Copy files or whole folders.</strong> Choose where they go. Their dates are kept.</li>
+<li><strong>Nothing on your computer is overwritten.</strong> Files you already have are skipped, and different ones with the same name are listed.</li>
+<li><strong>Pick up where you left off.</strong> If a download stops, start it again to fetch the rest.</li>
+<li><strong>Check for a copy before deleting.</strong> When emptying a folder, only files with a copy of the same name, size and date are offered by default.</li>
+<li><strong>Quick for single files.</strong> Select files, answer one question, and they're gone from the phone.</li>
+<li><strong>Right-click anything.</strong> Files and folders have menus for opening, copying and deleting.</li>
+</ul>
+</div></section>
 
-<div class="use"><div>
-<h2>Clear out photos you've already copied</h2>
-<p>Before emptying a folder, QuayLoad looks for a copy of each file on your computer. By default it only offers to delete
-files with a copy of the same name, size and date.</p>
-<p>You see both lists first: what would go and what would stay.</p>
-</div><img class="shot" src="images/delete.png" width="1450" height="975" loading="lazy" alt="A report offering to delete 90 files that have a copy, and to keep 50"></div>
-
-<div class="use flip"><div>
-<h2>See what's filling the phone</h2>
-<p>The Space map draws every file at its relative size, coloured by type. Large videos stand out straight away.</p>
-<p>Double-click to go into a folder, or open anything in the Browse tab to copy or delete it.</p>
-</div><img class="shot" src="images/space.png" width="1450" height="975" loading="lazy" alt="The Space tab, with a map where videos take up most of the used space"></div>
-<p class="small" style="margin-top:48px">These pictures use made-up files on a simulated phone, so the times in them aren't typical.</p>
+<section class="band" id="space"><div class="in">
+<div class="top"><h2>Space: see what's filling the phone</h2>
+<p>The map draws every file at its relative size, coloured by type. Large videos stand out straight away.</p></div>
+<video class="shot" controls muted loop playsinline preload="none" width="1450" height="974" poster="images/space.png" aria-label="A clip of opening the camera folder on the map, choosing the largest video and showing it in the Browse tab"><source src="images/space.mp4" type="video/mp4"></video>
+<ul class="list">
+<li><strong>See how much is free.</strong> A bar shows free space and what uses the rest of the phone.</li>
+<li><strong>Compare types of file.</strong> See totals for photos, video, music and other files. Click one to pick it out on the map.</li>
+<li><strong>Go deeper.</strong> Double-click a folder to fill the map with it.</li>
+<li><strong>Go straight to the file.</strong> Show anything in the Browse tab to copy or delete it, then return to the same place on the map.</li>
+<li><strong>Apps are counted too.</strong> Phones don't show the files of apps or Android over USB, so the map gives them one block.</li>
+</ul>
+<p class="small" style="margin-top:40px">The pictures and clips use made-up files on a simulated phone. Files are sent at about 38 MB a second, a common speed for
+USB 2.0. Comparing and scanning take longer on a phone.</p>
 </div></section>
 
 <section class="band sea"><div class="in">
@@ -116,11 +135,11 @@ files with a copy of the same name, size and date.</p>
 <ul class="facts">
 <li><strong>Know how long is left</strong>Every operation shows its progress, speed, current file and time left. You can stop it at any point.</li>
 <li><strong>Pull the cable by accident</strong>QuayLoad says what had finished and waits for the phone. A sync compares again before asking to carry on.</li>
-<li><strong>Leave files out</strong>Skip file types you don't want on the phone. The comparison lists what was skipped.</li>
+<li><strong>Estimates that improve</strong>QuayLoad remembers how fast your phone worked last time and uses that for the next estimate.</li>
 </ul>
 </div></section>
 
-<section class="band"><div class="in">
+<section class="band" id="start"><div class="in">
 <h2>Get started</h2>
 <ol>
 <li>Download the AppImage from the <a href="https://github.com/j-m-harris/quayload/releases/latest">latest release</a>.</li>
@@ -134,5 +153,15 @@ It has been tested with a Google Pixel. Other Android phones should work, and
 </div></section>
 </main>
 <footer class="band"><div class="in"><p>QuayLoad is free software under the <a href="https://github.com/j-m-harris/quayload/blob/main/LICENSE">GNU GPL</a>, version 3 or later. Android is a trademark of Google LLC.</p></div></footer>
+<script>
+// Clips play while they're in view, unless the reader prefers less motion. The controls always work.
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const seen = new IntersectionObserver(items => items.forEach(({target, isIntersecting}) => {
+    if (isIntersecting) target.play().catch(() => {});
+    else target.pause();
+  }), {threshold: 0.4});
+  document.querySelectorAll("video").forEach(video => seen.observe(video));
+}
+</script>
 </body>
 </html>

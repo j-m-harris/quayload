@@ -2,9 +2,9 @@
 
 Sync music to an Android phone over USB, copy files off it, and see what is using its space.
 
-![The Sync tab, listing new songs before anything is sent](docs/images/sync.png)
+![Comparing two folders, approving the changes and sending the songs](docs/images/sync.webp)
 
-The [guide](https://j-m-harris.github.io/quayload/) shows what it does.
+The [guide](https://j-m-harris.github.io/quayload/) shows its main features. The files are made up, and the phone is simulated.
 
 ## Summary
 
@@ -15,16 +15,11 @@ files, and map what is using space. It doesn't need USB debugging or an app on t
 It uses [`mtp-rs`](https://crates.io/crates/mtp-rs) for the MTP protocol and [`gpui`](https://crates.io/crates/gpui)
 with [`gpui-component`](https://crates.io/crates/gpui-component) for the interface.
 
-## Status
-
-Syncing, browsing, downloading, deleting and the map of used space work. Syncing works from the command line too.
-Uploading and renaming from the browser aren't built. It has been tested with a Google Pixel. Other phones and files
-over 4 GB haven't been tried.
-
 ## Install
 
 Download the AppImage from the [latest release](https://github.com/j-m-harris/quayload/releases/latest), make it
 executable and run it. It needs 64-bit x86 Linux with glibc 2.39 or newer, such as Ubuntu 24.04, and a Vulkan driver.
+It has been tested with a Google Pixel. Other phones and files over 4 GB haven't been tried.
 
 If the app can't open the phone, close any file manager that is showing it. Some systems also need the `libmtp` package,
 whose device rules let users open phones.
