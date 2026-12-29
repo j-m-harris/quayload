@@ -21,8 +21,8 @@ pub enum Source {
     Virtual(PathBuf),
 }
 
-/// Uploads to a simulated phone are nearly instant. For demonstrations, `QUAYLOAD_SIMULATED_SPEED` limits them to that
-/// many bytes a second.
+/// Transfers with a simulated phone are nearly instant. For demonstrations, `QUAYLOAD_SIMULATED_SPEED` limits them to
+/// that many bytes a second.
 #[cfg(feature = "virtual-device")]
 pub(crate) fn simulate_cable(bytes: usize) {
     let speed = std::env::var("QUAYLOAD_SIMULATED_SPEED").ok();

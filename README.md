@@ -2,9 +2,19 @@
 
 Sync music to an Android phone over USB, copy files off it, and see what is using its space.
 
+[See what it can do](https://j-m-harris.github.io/quayload/), or take a quick look here.
+
+**Sync:** compare a folder with the phone, check the changes, then send only what's different.
+
 ![Comparing two folders, approving the changes and sending the songs](docs/images/sync.webp)
 
-[See what it can do](https://j-m-harris.github.io/quayload/)
+**Browse:** look through the phone and copy files or whole folders to the computer.
+
+![Opening the camera folder, selecting photos and copying them](docs/images/browse.webp)
+
+**Space:** see which files and folders are filling the phone.
+
+![Opening a folder on the map and finding the largest video](docs/images/space.webp)
 
 ## Summary
 

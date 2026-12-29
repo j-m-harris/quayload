@@ -31,7 +31,7 @@ a:focus-visible{outline:3px solid var(--buoy);outline-offset:3px}
 .tabs a{padding:16px 0;font-weight:650;text-decoration:none}.tabs a:hover{text-decoration:underline}
 .tint{background:#eef5fc}.top{margin-bottom:28px}
 video{display:block;width:100%;height:auto;background:#fff}
-.pair{display:grid;gap:28px}figure{margin:0}figcaption{margin-top:12px;font-size:15px}
+figure{margin:0}.single{margin:40px auto 0;max-width:860px}figcaption{margin-top:12px;font-size:15px}
 .list{list-style:none;padding:0;margin:40px 0 0;display:grid;gap:22px 40px}.list li{margin:0}.list strong{display:block}
 .shot{border-radius:10px;border:1px solid #c3d0e0;box-shadow:0 14px 40px #10233d2b}
 .sea{background:var(--sea);color:#fff}
@@ -41,7 +41,7 @@ ol{padding-left:1.3em;max-width:62ch}li{margin-bottom:10px}
 .facts li{margin:0}
 code{background:#e8eff8;padding:2px 6px;border-radius:4px;overflow-wrap:anywhere}
 footer{background:var(--deep);color:#fff}footer p{margin:0}
-@media(min-width:900px){.pair{grid-template-columns:1fr 1fr}.list,.facts{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.list,.facts{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -103,8 +103,8 @@ Nothing on the phone changes until you approve it.</p></div>
 <div class="top"><h2>Browse: copy photos off, then clear them out</h2>
 <p>Look through the phone's folders, copy what you want to your computer, and delete what you no longer need on the
 phone.</p></div>
-<div class="pair"><figure><img class="shot" src="images/browse.png" width="1450" height="975" loading="lazy" alt="The Browse tab, showing a camera folder beside a tree of the phone's folders"><figcaption>A folder tree beside a list you can sort</figcaption></figure>
-<figure><img class="shot" src="images/delete.png" width="1450" height="975" loading="lazy" alt="A report offering to delete 90 files that have a copy, and to keep 50"><figcaption>What would go and what would stay, before anything is deleted</figcaption></figure></div>
+<video class="shot" controls muted loop playsinline preload="none" width="1450" height="974" poster="images/browse.png" aria-label="A clip of opening the camera folder, selecting twelve photos and copying them to the computer"><source src="images/browse.mp4" type="video/mp4"></video>
+<figure class="single"><img class="shot" src="images/delete.png" width="1450" height="975" loading="lazy" alt="A report offering to delete 90 files that have a copy, and to keep 50"><figcaption>Before a folder is emptied, a report shows what would go and what would stay</figcaption></figure>
 <ul class="list">
 <li><strong>Copy files or whole folders.</strong> Choose where they go. Their dates are kept.</li>
 <li><strong>Nothing on your computer is overwritten.</strong> Files you already have are skipped, and different ones with the same name are listed.</li>
@@ -126,7 +126,7 @@ phone.</p></div>
 <li><strong>Go straight to the file.</strong> Show anything in the Browse tab to copy or delete it, then return to the same place on the map.</li>
 <li><strong>Apps are counted too.</strong> Phones don't show the files of apps or Android over USB, so the map gives them one block.</li>
 </ul>
-<p class="small" style="margin-top:40px">The pictures and clips use made-up files on a simulated phone. Files are sent at about 38 MB a second, a common speed for
+<p class="small" style="margin-top:40px">The pictures and clips use made-up files on a simulated phone. Files are copied at about 38 MB a second, a common speed for
 USB 2.0. Comparing and scanning take longer on a phone.</p>
 </div></section>
 

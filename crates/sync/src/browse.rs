@@ -397,6 +397,8 @@ async fn receive(
     while let Some(chunk) = remote.next_chunk().await {
         let chunk = chunk.map_err(phone)?;
         received += chunk.len() as u64;
+        #[cfg(feature = "virtual-device")]
+        crate::session::simulate_cable(chunk.len());
         let saved = local.write_all(&chunk).map_err(fatal).and_then(|()| {
             proceed(on_event(Event::Sending {
                 path,
