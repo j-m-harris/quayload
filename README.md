@@ -4,7 +4,7 @@ Sync music to an Android phone over USB, copy files off it, and see what is usin
 
 ![Comparing two folders, approving the changes and sending the songs](docs/images/sync.webp)
 
-The [guide](https://j-m-harris.github.io/quayload/) shows its main features. The files are made up, and the phone is simulated.
+[See what it can do](https://j-m-harris.github.io/quayload/)
 
 ## Summary
 
