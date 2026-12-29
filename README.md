@@ -1,6 +1,7 @@
 # QuayLoad
 
-Sync music to an Android phone over USB, copy files off it, and see what is using its space.
+Sync folders to an Android phone over USB, copy files off it, and see what is using its space. It suits music, books,
+documents or anything else you keep on both.
 
 [See what it can do](https://j-m-harris.github.io/quayload/), or take a quick look here.
 

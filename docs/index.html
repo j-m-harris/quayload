@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>QuayLoad: sync your music to an Android phone over USB</title>
+<title>QuayLoad: sync folders to an Android phone over USB</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A Linux app that syncs music to an Android phone over USB, copies photos off it, and shows what is using its space.">
+<meta name="description" content="A Linux app that syncs music, books, documents or any other folder to an Android phone over USB, copies files off it, and shows what is using its space.">
 <meta property="og:title" content="QuayLoad">
-<meta property="og:description" content="Sync music to your Android phone over USB, copy photos off it, and see what is using its space.">
+<meta property="og:description" content="Sync any folder to your Android phone over USB, copy files off it, and see what is using its space.">
 <meta property="og:image" content="https://j-m-harris.github.io/quayload/images/space.png">
 <style>
 :root{color-scheme:light;--sea:#1a57b0;--deep:#0f3468;--sky:#d9ecff;--ink:#10233d;--buoy:#ff6b35}
@@ -46,16 +46,16 @@ footer{background:var(--deep);color:#fff}footer p{margin:0}
 </head>
 <body>
 <header class="band hero"><div class="in">
-<h1>Your music library, loaded onto your phone</h1>
-<p>QuayLoad keeps a music folder on your Android phone matching the one on your computer. It works over a USB cable
-and shows you every change before it makes one.</p>
+<h1>Your files, loaded onto your phone</h1>
+<p>QuayLoad keeps a folder on your Android phone matching one on your computer. Use it for music, books, documents,
+photos or anything else. It works over a USB cable and shows you every change before it makes one.</p>
 <div class="go">
 <a href="https://github.com/j-m-harris/quayload/releases/latest">Download for Linux</a>
 <a href="https://github.com/j-m-harris/quayload">View the source</a>
 </div>
 <p class="small">Free and open source. No account, no phone app and no USB debugging.</p>
 </div>
-<svg class="scene" viewBox="0 0 1600 430" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A phone moored at a quay while a crane loads crates of music onto it">
+<svg class="scene" viewBox="0 0 1600 430" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A phone moored at a quay while a crane loads it with crates of music, pictures and documents">
 <defs>
 <linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#338ced"/><stop offset="1" stop-color="#1a57b0"/></linearGradient>
 <linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cc0ff"/><stop offset="1" stop-color="#338ced"/></linearGradient>
@@ -76,7 +76,7 @@ and shows you every change before it makes one.</p>
 <path d="M572 284Q625 345 682 318" fill="none" stroke="#10233d" stroke-width="7"/>
 <rect x="672" y="264" width="560" height="104" rx="26" fill="#10233d"/><rect x="684" y="274" width="536" height="84" rx="17" fill="url(#s)"/>
 <circle cx="1198" cy="316" r="7" fill="#10233d"/>
-<g><rect x="880" y="214" width="92" height="50" fill="#2a9d8f"/><rect x="976" y="214" width="92" height="50" fill="#f7b32b"/><rect x="928" y="164" width="92" height="50" fill="#ff6b35"/><path d="M880 254H972V264H880Z" fill="#1f7a70"/><path d="M976 254H1068V264H976Z" fill="#cf8f14"/><path d="M928 204H1020V214H928Z" fill="#d9501d"/></g>
+<g><rect x="880" y="214" width="92" height="50" fill="#2a9d8f"/><rect x="976" y="214" width="92" height="50" fill="#f7b32b"/><rect x="928" y="164" width="92" height="50" fill="#ff6b35"/><path d="M880 254H972V264H880Z" fill="#1f7a70"/><path d="M976 254H1068V264H976Z" fill="#cf8f14"/><path d="M928 204H1020V214H928Z" fill="#d9501d"/><path d="M907 247V222H945V247Z" fill="#fff"/><path d="M911 243L921 231L928 238L934 232L941 243Z" fill="#2a9d8f"/><circle cx="936" cy="228" r="3" fill="#2a9d8f"/><path d="M1012 248V220H1026L1034 228V248Z" fill="#fff"/><path d="M1017 233H1029M1017 238H1029M1017 243H1025" stroke="#cf8f14" stroke-width="2"/></g>
 <path d="M600 346Q660 330 720 346T840 346T960 346T1080 346T1200 346T1320 346T1440 346T1600 346V430H600Z" fill="#1a57b0"/>
 <path d="M700 384q30-10 60 0t60 0M1000 396q30-10 60 0t60 0M1330 378q30-10 60 0t60 0" fill="none" stroke="#7cc0ff" stroke-width="5" stroke-linecap="round"/>
 </svg>
@@ -86,16 +86,16 @@ and shows you every change before it makes one.</p>
 <main>
 <section class="band" id="sync"><div class="in">
 <div class="top"><h2>Sync: send only what's changed</h2>
-<p>Pick your music folder and press Compare. QuayLoad lists everything it would do and estimates how long that will take.
+<p>Pick a folder on your computer and one on the phone, then press Compare. QuayLoad lists everything it would do and estimates how long that will take.
 Nothing on the phone changes until you approve it.</p></div>
 <video class="shot" controls muted loop playsinline preload="none" width="1450" height="974" poster="images/sync.png" aria-label="A clip of comparing two folders, approving the changes and watching the songs being sent"><source src="images/sync.mp4" type="video/mp4"></video>
 <ul class="list">
 <li><strong>Same folders on both sides.</strong> The phone's copy follows the structure of the one on your computer.</li>
-<li><strong>Moves instead of resending.</strong> If you've reorganised your library, songs already on the phone are moved into place.</li>
+<li><strong>Moves instead of resending.</strong> If you've reorganised your folders, files already on the phone are moved into place.</li>
 <li><strong>No surprise deletions.</strong> Files that are only on the phone stay there, unless you choose to delete them.</li>
 <li><strong>Changes you can't undo are listed.</strong> Files to be overwritten or deleted have their own lists to check first.</li>
 <li><strong>Skip what you don't want.</strong> Leave out file types such as <code>nfo</code>, and see which files were skipped.</li>
-<li><strong>Works with a library you've already copied.</strong> Accept files of the same size, so the first sync doesn't send everything again.</li>
+<li><strong>Works with files you've already copied.</strong> Accept files of the same size, so the first sync doesn't send everything again.</li>
 </ul>
 </div></section>
 
@@ -145,7 +145,7 @@ USB 2.0. Comparing and scanning take longer on a phone.</p>
 <li>Download the AppImage from the <a href="https://github.com/j-m-harris/quayload/releases/latest">latest release</a>.</li>
 <li>Make it executable: <code>chmod +x QuayLoad-*.AppImage</code></li>
 <li>Connect and unlock the phone, then set its USB mode to "File transfer".</li>
-<li>Run the AppImage, choose your music folder and press Compare.</li>
+<li>Run the AppImage, choose a folder to sync and press Compare.</li>
 </ol>
 <p>It needs a 64-bit x86 PC with a recent Linux desktop, such as Ubuntu 24.04 or newer, and a graphics driver with Vulkan.
 It has been tested with a Google Pixel. Other Android phones should work, and
