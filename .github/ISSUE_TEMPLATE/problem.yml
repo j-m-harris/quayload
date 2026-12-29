@@ -1,0 +1,72 @@
+name: Report a problem
+description: Something went wrong, or a phone doesn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Please leave out or change any file and folder names you don't want others to see, including
+        in screenshots.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Say what you did, what you expected, and what QuayLoad did. Copy any message it showed.
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part of the app?
+      options:
+        - Connecting to the phone
+        - Sync
+        - Browse or download
+        - Delete
+        - Space
+        - Installing or starting the app
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone make and model
+      placeholder: Samsung Galaxy S24
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      description: Usually in the phone's Settings, under About phone.
+      placeholder: "16"
+    validations:
+      required: true
+  - type: input
+    id: linux
+    attributes:
+      label: Linux distribution and desktop
+      placeholder: Fedora 43, KDE Plasma
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: QuayLoad version
+      description: It's in the AppImage's file name. If you built it yourself, give the commit.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: files
+    attributes:
+      label: Roughly how many files, and how large?
+      description: Only if the problem involves copying, syncing or scanning.
+      placeholder: 3,000 files, 40 GB in total, the largest 2 GB
+  - type: textarea
+    id: output
+    attributes:
+      label: Terminal output
+      description: If the app won't start or closes by itself, run it from a terminal and paste what it prints.
+      render: text
