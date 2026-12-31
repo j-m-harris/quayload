@@ -45,3 +45,17 @@ jobs:
           name: window-pictures
           path: target/window-tests
           if-no-files-found: ignore
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install "$RUST" --profile minimal --component clippy && rustup default "$RUST"
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --locked --workspace --all-targets --features testing -- -D warnings
+      - run: cargo test --locked --features quayload_sync/virtual-device
+      - run: cargo test --locked -p quayload --features testing -- --test-threads=2

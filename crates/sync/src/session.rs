@@ -71,6 +71,9 @@ impl Source {
     /// Whether a phone is connected. It may still be locked.
     pub fn is_present(&self) -> bool {
         match self {
+            // `connect` uses Windows' own driver, which can know phones that a USB listing doesn't.
+            #[cfg(windows)]
+            Source::Usb if crate::computer::has_portable_device() => true,
             Source::Usb => MtpDevice::list_devices().is_ok_and(|devices| !devices.is_empty()),
             #[cfg(feature = "virtual-device")]
             Source::Virtual(folder) => folder.is_dir(),
@@ -181,10 +184,7 @@ async fn scan_both(
     on_event: &mut (impl FnMut(Event) -> ControlFlow<()> + Send),
 ) -> Result<Scanned> {
     let shown = request.local.display().to_string();
-    request.local = request
-        .local
-        .canonicalize()
-        .with_context(|| shown.clone())?;
+    request.local = crate::computer::full_path(&request.local).with_context(|| shown.clone())?;
     let (here, hidden) = scan::local(&request.local, &mut *on_event)?;
     // An unmounted disk looks like an empty folder, and would make every phone file an extra.
     if here.is_empty() {

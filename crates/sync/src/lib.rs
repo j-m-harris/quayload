@@ -4,6 +4,7 @@
 //! joins them up for the command line and the interface, and [`progress`] tells both how it's going.
 
 pub mod browse;
+pub mod computer;
 pub mod execute;
 pub mod plan;
 pub mod progress;

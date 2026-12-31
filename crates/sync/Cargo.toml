@@ -1,6 +1,6 @@
 [package]
 name = "quayload_sync"
-version = "0.2.0-alpha.1"
+version = "0.2.0"
 edition = "2024"
 publish = false
 license = "GPL-3.0-or-later"
@@ -16,10 +16,15 @@ chrono = { version = "0.4", features = ["serde"] }
 futures = "0.3"
 # Pre-1.0: minor releases can break the API.
 mtp-rs = "=0.43.1"
-rustix = { version = "1", features = ["fs"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal"] }
+
+[target.'cfg(not(windows))'.dependencies]
+rustix = { version = "1", features = ["fs"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Devices_DeviceAndDriverInstallation", "Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
 mtp-rs = { version = "=0.43.1", features = ["virtual-device"] }

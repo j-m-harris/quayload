@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <title>QuayLoad: sync folders to an Android phone over USB</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A Linux app that syncs music, books, documents or any other folder to an Android phone over USB, copies files off it, and shows what is using its space.">
+<meta name="description" content="A Linux and Windows app that syncs music, books, documents or any other folder to an Android phone over USB, copies files off it, and shows what is using its space. Works with SD cards.">
 <meta property="og:title" content="QuayLoad">
-<meta property="og:description" content="Sync any folder to your Android phone over USB, copy files off it, and see what is using its space.">
+<meta property="og:description" content="Sync any folder to your Android phone over USB, copy files off it, and see what is using its space. For Linux and Windows.">
 <meta property="og:image" content="https://j-m-harris.github.io/quayload/images/space.png">
 <style>
 :root{color-scheme:light;--sea:#1a57b0;--deep:#0f3468;--sky:#d9ecff;--ink:#10233d;--buoy:#ff6b35}
@@ -35,22 +35,26 @@ figure{margin:0}.single{margin:40px auto 0;max-width:860px}figcaption{margin-top
 .list{list-style:none;padding:0;margin:40px 0 0;display:grid;gap:22px 40px}.list li{margin:0}.list strong{display:block}
 .shot{border-radius:10px;border:1px solid #c3d0e0;box-shadow:0 14px 40px #10233d2b}
 .sea{background:var(--sea);color:#fff}
+.pair{display:grid;gap:32px 40px;margin-top:40px}
 .facts{display:grid;gap:28px;padding:0;margin:32px 0 0;list-style:none}
 .facts strong{display:block;font-size:20px;margin-bottom:4px}
+h3{font-size:22px;line-height:1.2;margin:0 0 12px}
+.systems{display:grid;gap:32px 56px;margin:28px 0}.systems p{margin:0}
 ol{padding-left:1.3em;max-width:62ch}li{margin-bottom:10px}
 .facts li{margin:0}
 code{background:#e8eff8;padding:2px 6px;border-radius:4px;overflow-wrap:anywhere}
 footer{background:var(--deep);color:#fff}footer p{margin:0}
-@media(min-width:900px){.list,.facts{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.list,.facts{grid-template-columns:repeat(3,1fr)}.systems,.pair{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 <header class="band hero"><div class="in">
 <h1>Your files, loaded onto your phone</h1>
 <p>QuayLoad keeps a folder on your Android phone matching one on your computer. Use it for music, books, documents,
-photos or anything else. It works over a USB cable and shows you every change before it makes one.</p>
+photos or anything else, on the phone's own storage or its SD card. It works over a USB cable and shows you every change
+before it makes one.</p>
 <div class="go">
-<a href="https://github.com/j-m-harris/quayload/releases/latest">Download for Linux</a>
+<a href="https://github.com/j-m-harris/quayload/releases/latest">Download for Linux or Windows</a>
 <a href="https://github.com/j-m-harris/quayload">View the source</a>
 </div>
 <p class="small">Free and open source. No account, no phone app and no USB debugging.</p>
@@ -82,7 +86,7 @@ photos or anything else. It works over a USB cable and shows you every change be
 </svg>
 </header>
 
-<nav class="band tabs" aria-label="Features"><div class="in"><a href="#sync">Sync</a><a href="#browse">Browse</a><a href="#space">Space</a><a href="#start">Get started</a></div></nav>
+<nav class="band tabs" aria-label="Features"><div class="in"><a href="#sync">Sync</a><a href="#browse">Browse</a><a href="#space">Space</a><a href="#cards">SD cards</a><a href="#start">Get started</a></div></nav>
 <main>
 <section class="band" id="sync"><div class="in">
 <div class="top"><h2>Sync: send only what's changed</h2>
@@ -130,6 +134,22 @@ phone.</p></div>
 USB 2.0. Comparing and scanning take longer on a phone.</p>
 </div></section>
 
+<section class="band tint" id="cards"><div class="in">
+<div class="top"><h2>SD cards: use both storages</h2>
+<p>If the phone has an SD card, QuayLoad shows it beside the phone's own storage. You can sync to either one, copy files
+off both, and see what's filling each.</p></div>
+<figure><img class="shot" src="images/card-space.png" width="1450" height="975" loading="lazy" alt="The Space tab with the phone's own storage and its SD card side by side on one map"><figcaption>One map covers the phone's own storage and the card</figcaption></figure>
+<div class="pair">
+<figure><img class="shot" src="images/card-browse.png" width="1450" height="975" loading="lazy" alt="The Browse tab showing the music folder on the SD card, with both storages in the tree beside it"><figcaption>Both storages are at the top of the Browse tab</figcaption></figure>
+<figure><img class="shot" src="images/card-sync.png" width="1450" height="975" loading="lazy" alt="The Sync tab with the SD card chosen, listing the songs that would be sent to it"><figcaption>A sync can go to the card</figcaption></figure>
+</div>
+<ul class="list">
+<li><strong>Choose where a sync goes.</strong> Press Compare once, then pick the phone's own storage or the card. The choice is remembered.</li>
+<li><strong>Copy and delete on either.</strong> Open the card like any other folder. Everything in the Browse tab works the same way there.</li>
+<li><strong>See how much each has free.</strong> The top of the map adds both together. Open one to see its own free space.</li>
+</ul>
+</div></section>
+
 <section class="band sea"><div class="in">
 <h2>Made for long transfers</h2>
 <ul class="facts">
@@ -141,14 +161,30 @@ USB 2.0. Comparing and scanning take longer on a phone.</p>
 
 <section class="band" id="start"><div class="in">
 <h2>Get started</h2>
+<p>Connect and unlock the phone, then set its USB mode to "File transfer".</p>
+<div class="systems">
+<div>
+<h3>Linux</h3>
 <ol>
 <li>Download the AppImage from the <a href="https://github.com/j-m-harris/quayload/releases/latest">latest release</a>.</li>
 <li>Make it executable: <code>chmod +x QuayLoad-*.AppImage</code></li>
-<li>Connect and unlock the phone, then set its USB mode to "File transfer".</li>
-<li>Run the AppImage, choose a folder to sync and press Compare.</li>
+<li>Run it, choose a folder to sync and press Compare.</li>
 </ol>
-<p>It needs a 64-bit x86 PC with a recent Linux desktop, such as Ubuntu 24.04 or newer, and a graphics driver with Vulkan.
-It has been tested with a Google Pixel. Other Android phones should work, and
+<p>It needs a 64-bit x86 PC with a recent desktop, such as Ubuntu 24.04 or newer, and a graphics driver with Vulkan.</p>
+</div>
+<div>
+<h3>Windows</h3>
+<ol>
+<li>Download the Windows zip from the <a href="https://github.com/j-m-harris/quayload/releases/latest">latest release</a> and extract it.</li>
+<li>Run <code>QuayLoad.exe</code>. If Windows says it protected your PC, choose More info, then Run anyway. That appears
+because the program isn't signed.</li>
+<li>Choose a folder to sync and press Compare.</li>
+</ol>
+<p>It needs 64-bit x86 Windows 10 or 11. There's nothing to install.</p>
+</div>
+</div>
+<p>QuayLoad has been tested with a Google Pixel on Linux and Windows, and with a Redmi Note 11 and a Samsung Galaxy A23 on
+Linux, both with an SD card. Other Android phones should work, and
 <a href="https://github.com/j-m-harris/quayload/issues/new?template=problem.yml">reports of problems</a> are welcome.</p>
 </div></section>
 </main>

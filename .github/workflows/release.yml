@@ -1,4 +1,4 @@
-# Builds the AppImage. A tag such as v1.2.3 also releases it. Started by hand, it only keeps the file with the run.
+# Builds the AppImage and the Windows program. A tag such as v1.2.3 also releases it. Started by hand, it only keeps the files with the run.
 name: Release
 
 on:
@@ -20,13 +20,13 @@ jobs:
     needs: tests
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v7
-      - name: Check that the tag matches the version
+      - name: Check that the tag matches the version, and has notes
         if: github.ref_type == 'tag'
-        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" crates/app/Cargo.toml
+        run: |
+          grep -qx "version = \"${GITHUB_REF_NAME#v}\"" crates/app/Cargo.toml
+          packaging/notes.sh "$GITHUB_REF_NAME"
       - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
       - run: |
           sudo apt-get update
@@ -55,15 +55,63 @@ jobs:
         with:
           name: appimage
           path: dist
+
+  windows:
+    needs: tests
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - run: packaging/windows.sh
+      - name: Check that it starts and stays open
+        run: |
+          7z x -o"$RUNNER_TEMP/packed" dist/*.zip
+          status=0
+          timeout 15 "$RUNNER_TEMP"/packed/*/QuayLoad.exe || status=$?
+          test "$status" = 124
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [appimage, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Join the checksums
+        run: |
+          cd dist
+          cat SHA256SUMS-windows >>SHA256SUMS
+          rm SHA256SUMS-windows
+          sha256sum -c SHA256SUMS
+      # Lets anyone check that a download came from this workflow. Only public repositories can do this.
+      - uses: actions/attest@v4
+        with:
+          subject-path: dist/*
       - name: Release it
-        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="Download the AppImage, make it executable and run it. The README has the requirements."
+          packaging/notes.sh "$GITHUB_REF_NAME" >"$RUNNER_TEMP/notes.md"
           # A version such as 1.2.3-alpha.1 is for trying out, and doesn't become the latest release.
           case "$GITHUB_REF_NAME" in
-          *-*) set -- --prerelease --notes "This is a test version. $notes" ;;
-          *) set -- --notes "$notes" ;;
+          *-*) set -- --prerelease ;;
+          *) set -- ;;
           esac
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "QuayLoad ${GITHUB_REF_NAME#v}" "$@"
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "QuayLoad ${GITHUB_REF_NAME#v}" \
+            --notes-file "$RUNNER_TEMP/notes.md" "$@"

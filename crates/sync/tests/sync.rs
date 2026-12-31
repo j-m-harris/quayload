@@ -52,7 +52,7 @@ fn tree(root: &Path) -> Vec<(String, String)> {
                 .unwrap()
                 .to_str()
                 .unwrap()
-                .to_owned();
+                .replace(std::path::MAIN_SEPARATOR, "/");
             if path.is_dir() {
                 out.push((format!("{name}/"), String::new()));
                 walk(root, &path, out);
@@ -513,4 +513,49 @@ async fn a_scan_measures_everything_and_reads_android_last() {
     let last = |name: &str| order.iter().rposition(|p| p.starts_with(name)).unwrap();
     let first_android = order.iter().position(|p| p == "Android").unwrap();
     assert!(first_android > last("Music") && first_android > last("Zoo"));
+}
+
+/// Phones allow names that Windows can't store or would take for something else.
+#[cfg(windows)]
+#[tokio::test]
+async fn names_windows_cannot_use_are_reported_and_the_rest_is_copied() {
+    let rig = Rig::new();
+    // The simulated phone is a Windows folder, so only the long form of its path can hold these.
+    let phone = rig.phone.path().canonicalize().unwrap();
+    std::fs::create_dir_all(phone.join(r"Music\album\live.")).unwrap();
+    for name in [r"a.mp3", r"a.mp3.", r"nul.mp3", r"live.\b.mp3"] {
+        std::fs::write(phone.join(r"Music\album").join(name), name).unwrap();
+    }
+
+    let (outcome, mut problems) = copy_here(&rig, &["album"]).await;
+    problems.sort();
+    assert_eq!(
+        problems,
+        ["album/a.mp3.", "album/live./b.mp3", "album/nul.mp3"]
+    );
+    assert_eq!((outcome.files, outcome.not_copied), (1, 3));
+    let copied = [
+        ("album/".into(), "".into()),
+        ("album/a.mp3".into(), "a.mp3".into()),
+    ];
+    assert_eq!(tree(rig.local.path()), copied);
+    // `TempDir` can't delete them by their short paths.
+    std::fs::remove_dir_all(&phone).unwrap();
+}
+
+#[cfg(windows)]
+#[test]
+fn files_windows_marks_as_hidden_are_left_out() {
+    let rig = Rig::new();
+    rig.here("album/a.mp3", "a", 1);
+    rig.here("album/desktop.ini", "settings", 1);
+    let marked = std::process::Command::new("attrib")
+        .arg("+h")
+        .arg(rig.local.path().join(r"album\desktop.ini"))
+        .status();
+    assert!(marked.unwrap().success());
+    let (files, hidden) = scan::local(rig.local.path(), |_| ControlFlow::Continue(())).unwrap();
+    let paths: Vec<_> = files.iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(paths, ["album/a.mp3"]);
+    assert_eq!(hidden, ["album/desktop.ini"]);
 }

@@ -31,13 +31,7 @@ pub(crate) fn pair(local: &Path, phone: &str) -> String {
 
 /// Where the app keeps what it remembers.
 pub(crate) fn folder() -> Result<PathBuf> {
-    let base = match std::env::var_os("XDG_STATE_HOME").filter(|v| !v.is_empty()) {
-        Some(dir) => PathBuf::from(dir),
-        None => {
-            PathBuf::from(std::env::var_os("HOME").context("HOME isn't set")?).join(".local/state")
-        }
-    };
-    Ok(base.join("quayload"))
+    crate::computer::state_folder()
 }
 
 impl State {

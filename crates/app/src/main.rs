@@ -5,6 +5,10 @@
 //! Folders given here replace the remembered ones. Builds with the `testing` feature also accept
 //! `--virtual <folder>` first, which uses that folder as a simulated phone.
 
+// Windows would otherwise open a console beside the window.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod about;
 mod activity;
 mod browse_view;
 mod files;

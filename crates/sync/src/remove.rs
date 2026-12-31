@@ -2,6 +2,7 @@
 //! go, and [`remove`] deletes exactly that.
 
 use crate::browse::{Entry, Wanted, check_all_found, read, walk};
+use crate::computer;
 use crate::execute::{Event, proceed};
 use crate::progress::Stage;
 use crate::scan;
@@ -195,8 +196,9 @@ fn places(copies: &Path, folder: &str) -> Vec<PathBuf> {
     let starts = folder.match_indices('/').map(|(at, _)| at + 1);
     let mut places = vec![copies.to_path_buf()];
     if !folder.is_empty() {
-        places.push(copies.join(folder));
-        places.extend(starts.map(|start| copies.join(&folder[start..])));
+        let endings = std::iter::once(folder).chain(starts.map(|start| &folder[start..]));
+        let usable = endings.filter(|ending| computer::can_hold(ending));
+        places.extend(usable.map(|ending| copies.join(ending)));
     }
     places
 }
@@ -206,6 +208,9 @@ fn find_copy(places: &[PathBuf], path: &str, entry: &Entry) -> Result<PathBuf, &
         return Err("the phone gives no date to check your copy against");
     }
     let mut why = "no copy on this computer";
+    if !computer::can_hold(path) {
+        return Err(why);
+    }
     for place in places {
         let copy = place.join(path);
         if is_copy(&copy, entry) {

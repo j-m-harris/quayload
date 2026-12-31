@@ -1,7 +1,7 @@
 # QuayLoad
 
-Sync folders to an Android phone over USB, copy files off it, and see what is using its space. It suits music, books,
-documents or anything else you keep on both.
+Sync folders to an Android phone over USB, copy files off it, and see what is using its space. It runs on Linux and
+Windows, and suits music, books, documents or anything else you keep on both.
 
 [See what it can do](https://j-m-harris.github.io/quayload/), or take a quick look here.
 
@@ -17,26 +17,56 @@ documents or anything else you keep on both.
 
 ![Opening a folder on the map and finding the largest video](docs/images/space.webp)
 
+**SD cards:** if the phone has one, use it beside the phone's own storage in all three.
+
+![The phone's own storage and its SD card on one map](docs/images/card-space.png)
+
 ## Summary
 
-QuayLoad is a Linux desktop app, written in Rust. It compares a folder on the computer with one on the phone, shows the
-differences, then transfers only those. It can also browse the phone, copy files and folders to the computer, delete
-files, and map what is using space. It doesn't need USB debugging or an app on the phone.
+QuayLoad is a desktop app for Linux and Windows, written in Rust. It compares a folder on the computer with one on the
+phone, shows the differences, then transfers only those. It can also browse the phone, copy files and folders to the
+computer, delete files, and map what is using space. It doesn't need USB debugging or an app on the phone.
 
 It uses [`mtp-rs`](https://crates.io/crates/mtp-rs) for the MTP protocol and [`gpui`](https://crates.io/crates/gpui)
 with [`gpui-component`](https://crates.io/crates/gpui-component) for the interface.
 
 ## Install
 
+### Linux
+
 Download the AppImage from the [latest release](https://github.com/j-m-harris/quayload/releases/latest), make it
 executable and run it. It needs 64-bit x86 Linux with glibc 2.39 or newer, such as Ubuntu 24.04, and a Vulkan driver.
-It has been tested with a Google Pixel.
+It has been tested with a Google Pixel, a Redmi Note 11 and a Samsung Galaxy A23.
 
 If the app can't open the phone, close any file manager that is showing it. Some systems also need the `libmtp` package,
 whose device rules let users open phones.
 
 To build it, install Rust 1.100 with rustup, then run `./install-app.sh`. That adds the app to the desktop menu for the
 current user. Run it again to update that copy, or with `--uninstall` to remove it.
+
+### Windows
+
+Download the Windows zip from the [latest release](https://github.com/j-m-harris/quayload/releases/latest), extract it
+and run `QuayLoad.exe`. It needs 64-bit x86 Windows 10 or 11. It uses Windows' own phone driver and needs nothing else
+installed. To remove it, delete the folder. Its settings and sync history are in `%APPDATA%\quayload` and
+`%LOCALAPPDATA%\quayload`. It has been tested with a Google Pixel.
+
+The program isn't signed, so Windows may say that it protected your PC. Choose More info, then Run anyway.
+
+With some phones, Windows can take several minutes to answer after files change. The app waits for it. Windows also
+doesn't allow some names that phones do, such as those with a `?` or `:`. Those files are listed as not copied.
+
+To build it, install Rust 1.100 with rustup, Python and the Visual Studio C++ build tools, then run
+`packaging/windows.sh` in Git Bash. The zip goes in `dist`.
+
+### Check a download
+
+From version 0.2.0, GitHub signs a record of how each file was built. With the [GitHub CLI](https://cli.github.com),
+this checks that a file came from this repository's source:
+
+```sh
+gh attestation verify <file> --repo j-m-harris/quayload
+```
 
 ## Usage
 
@@ -47,6 +77,9 @@ Connect and unlock the phone, then set its USB mode to "File transfer".
 Compare shows what a sync would do and changes nothing. It also estimates how long the sync would take. Sync asks for
 confirmation before it starts. While working, the window shows each stage, the time left, the speed, the current file
 and every finished action. Stop ends either one. The folders are remembered for next time.
+
+About, at the top right, shows the version and the commit it was built from. It links to the home page, the source and
+the form for reporting a problem, with the version filled in.
 
 If the phone is unplugged, the app says what had finished and waits for it to come back. A sync then compares again and
 shows what is left to approve. Downloads, folder lists and scans carry on by themselves. A deletion never does.
@@ -59,8 +92,8 @@ as not copied. Downloading again after a stop fetches the rest. Folders already 
 checks the phone for changes.
 
 If the phone has an SD card, the top of the Browse phone tab lists both storages, and the Space tab maps both. A sync
-goes to the phone's own storage. After the first Compare, the Sync tab offers the card as well. This needs version
-0.2.0, which is being tested.
+goes to the phone's own storage. After the first Compare, the Sync tab offers the card as well. Windows doesn't say which
+storage is the card, so there the first Compare asks you to choose.
 
 Delete selected asks one question, in a dialog, if only files are selected. If the selection has a folder in it, a
 report lists what would go and what would stay. Empty this folder gives the same report. It covers every file in the
@@ -106,7 +139,16 @@ TZ=UTC cargo test --features quayload_sync/virtual-device     # the sync engine,
 ```
 
 The simulated phone's clock is in UTC. GitHub Actions runs both sets of tests on every push, with a virtual display for
-the window. `packaging/appimage.sh` builds the AppImage.
+the window. `packaging/appimage.sh` builds the AppImage, and `packaging/windows.sh` the Windows zip. The scripts above are
+for Linux. On Windows, run cargo directly:
+
+```sh
+cargo run --release -p quayload
+cargo test --features quayload_sync/virtual-device
+cargo test -p quayload --features testing
+```
+
+The simulated phone's dates only match on Windows while the computer's clock is set to UTC or the same time.
 
 Try the window with a folder standing in for the phone. The folder needs a `Music` folder inside it:
 

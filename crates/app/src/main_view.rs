@@ -1,11 +1,12 @@
 //! The window: tabs for syncing, browsing and seeing what uses space, which share one phone.
 
-use crate::activity;
 use crate::browse_view::{BackToSpace, BrowseView};
 use crate::settings::Settings;
 use crate::space_view::{Reveal, SpaceView};
 use crate::view::SyncView;
 use crate::worker::{PhoneChanged, PhoneInUse, Work};
+use crate::{about, activity};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::tab::TabBar;
 use gpui_kit::component::{ActiveTheme as _, StyledExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -140,6 +141,12 @@ impl Render for MainView {
                     .children(["Sync", "Browse phone", "Space"])
                     .on_click(
                         cx.listener(|this, index: &usize, _, cx| this.show(View::ALL[*index], cx)),
+                    )
+                    .suffix(
+                        Button::new("about")
+                            .ghost()
+                            .label("About")
+                            .on_click(|_, window, cx| about::open(window, cx)),
                     ),
             )
             .child(div().flex_1().min_h_0().map(|area| match self.shown {

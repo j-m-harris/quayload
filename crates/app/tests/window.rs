@@ -1,7 +1,7 @@
 //! Drives the real window against a folder that stands in for a phone.
 //!
-//! Needs a display and a Vulkan driver. `test-app.sh` runs these, and so does CI, with a virtual display and software
-//! rendering. There, a failing test saves a picture of the display in `target/window-tests`.
+//! Needs a display, and on Linux a Vulkan driver. `test-app.sh` runs these there, and so does CI, with a virtual display
+//! and software rendering. A failing test then saves a picture of the display in `target/window-tests`.
 
 use serde_json::Value;
 use std::fs;
@@ -31,6 +31,16 @@ fn write(root: &Path, path: &str, size: u64) {
     file.set_len(size).unwrap();
     let date = SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
     file.set_modified(date).unwrap();
+}
+
+/// Windows refuses to move a folder while a file in it is open, so this waits for a gap between files.
+fn move_folder(from: &Path, to: &Path) {
+    let started = Instant::now();
+    while let Err(e) = fs::rename(from, to) {
+        let busy = cfg!(windows) && e.kind() == std::io::ErrorKind::PermissionDenied;
+        assert!(busy && started.elapsed() < Duration::from_secs(5), "{e}");
+        sleep(Duration::from_millis(1));
+    }
 }
 
 impl App {
@@ -87,11 +97,11 @@ impl App {
 
     /// Moving the simulated phone's folder away stands in for pulling the cable.
     fn unplug(&self) {
-        fs::rename(self.path("phone"), self.path("away")).unwrap();
+        move_folder(&self.path("phone"), &self.path("away"));
     }
 
     fn replug(&self) {
-        fs::rename(self.path("away"), self.path("phone")).unwrap();
+        move_folder(&self.path("away"), &self.path("phone"));
     }
 
     fn exists(&self, path: &str) -> bool {
@@ -637,11 +647,11 @@ fn browse_shows_both_storages() {
     app.wait_for("the folder", |app| app.names() == ["own.jpg"]);
 
     // Taking the card out leaves one storage, whose folders are at the top.
-    fs::rename(app.path("phone.sd"), app.path("card")).unwrap();
+    move_folder(&app.path("phone.sd"), &app.path("card"));
     app.press("refresh");
     app.wait_for("the top", |app| app.names() == ["DCIM"]);
     app.wait_for("the tree", |app| app.tree() == ["Phone", "DCIM"]);
-    fs::rename(app.path("card"), app.path("phone.sd")).unwrap();
+    move_folder(&app.path("card"), &app.path("phone.sd"));
     app.press("refresh");
     app.wait_for("the storages", |app| app.names() == [OWN, "SD card"]);
 }
@@ -686,10 +696,10 @@ fn space_covers_both_storages() {
         &[],
     );
     // The Browse tab last saw the phone without its card.
-    fs::rename(app.path("phone.sd"), app.path("card")).unwrap();
+    move_folder(&app.path("phone.sd"), &app.path("card"));
     app.act("click label:\"Browse phone\"");
     app.wait_for("the phone", |app| app.names() == ["DCIM"]);
-    fs::rename(app.path("card"), app.path("phone.sd")).unwrap();
+    move_folder(&app.path("card"), &app.path("phone.sd"));
 
     app.act("click label:Space");
     app.press("scan");
@@ -720,6 +730,30 @@ fn space_covers_both_storages() {
     assert!(app.exists("phone/DCIM/clip.mp4"));
 }
 
+#[test]
+fn about_says_which_build_this_is() {
+    let mut app = App::start("about", &[], &[]);
+    app.press("about");
+    let version = env!("CARGO_PKG_VERSION");
+    app.wait_for("the version", |app| app.value("about-version") == version);
+    assert!(app.value("about-build").contains(", 20"));
+    let home = "j-m-harris.github.io/quayload";
+    let source = "github.com/j-m-harris/quayload";
+    // Pressing one would open a browser.
+    for (id, shown) in [
+        ("about-home", home.to_owned()),
+        ("about-source", source.to_owned()),
+        ("about-report", format!("{source}/issues/new")),
+    ] {
+        assert!(app.enabled(id), "{id}");
+        assert_eq!(app.label(id), shown);
+    }
+    app.act("key escape");
+    app.wait_for("it to close", |app| app.find("id:about-home").is_empty());
+}
+
+/// Windows needs no installer.
+#[cfg(not(windows))]
 #[test]
 fn the_installer_adds_a_menu_entry_and_removes_it() {
     let home = tempfile::tempdir().unwrap();

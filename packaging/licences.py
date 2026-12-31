@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Writes the licences of every Rust package and bundled library in the Linux build.
+"""Writes the licences of every Rust package and bundled library in a build.
 
-licences.py <output file> [bundled library ...]
+licences.py [--platform <target>] <output file> [bundled library ...]
+
+The platform is 64-bit x86 Linux if none is given.
 """
 
 import json
@@ -27,9 +29,9 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 """
 
 
-def packages():
+def packages(platform):
     command = ["cargo", "metadata", "--locked", "--format-version", "1"]
-    command += ["--filter-platform", "x86_64-unknown-linux-gnu"]
+    command += ["--filter-platform", platform]
     data = json.loads(subprocess.run(command, check=True, capture_output=True).stdout)
     used = {node["id"] for node in data["resolve"]["nodes"]}
     found = [p for p in data["packages"] if p["id"] in used and p["source"]]
@@ -49,16 +51,16 @@ def library(path):
     sys.exit(f"No package owns {path}")
 
 
-def main(output, *libraries):
+def main(output, *libraries, platform="x86_64-unknown-linux-gnu"):
     texts, summary, apache = {}, [], None
-    for package in packages():
+    for package in packages(platform):
         name = f"{package['name']} {package['version']}"
         licence = package["license"] or sys.exit(f"{name} declares no licence")
         summary.append(f"{name}: {licence}. {package['repository'] or ''}".rstrip())
         folder = Path(package["manifest_path"]).parent
         files = sorted(f for f in folder.iterdir() if f.is_file() and NAMES.match(f.name))
         for file in files:
-            text = file.read_text(errors="replace").strip()
+            text = file.read_text(encoding="utf-8", errors="replace").strip()
             texts.setdefault(text, []).append(name)
             if text.startswith("Apache License") and "END OF TERMS" in text:
                 apache = text
@@ -80,7 +82,11 @@ def main(output, *libraries):
     line = "\n\n" + "=" * 100 + "\n\n"
     parts = ["QuayLoad includes the software below.\n\n" + "\n".join(summary)]
     parts += [", ".join(dict.fromkeys(names)) + "\n\n" + text for text, names in texts.items()]
-    Path(output).write_text(line.join(parts) + "\n")
+    Path(output).write_text(line.join(parts) + "\n", encoding="utf-8")
 
 
-main(*sys.argv[1:])
+arguments = sys.argv[1:]
+if arguments[0] == "--platform":
+    main(*arguments[2:], platform=arguments[1])
+else:
+    main(*arguments)

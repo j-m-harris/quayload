@@ -1,7 +1,8 @@
 //! Reads the local folder and the phone folder.
 //!
-//! Hidden files and folders are left out on both sides. Android keeps its own `.thumbnails` in Music.
+//! Hidden files and folders are left out on both sides, as are those that Windows marks as hidden. Android keeps its own `.thumbnails` in Music.
 
+use crate::computer;
 use crate::execute::{Event, proceed};
 use crate::plan::{LocalFile, PhoneEntry};
 use anyhow::{Context, Result, bail};
@@ -24,13 +25,16 @@ pub fn local(
     while let Some(folder) = folders.pop() {
         let entries = std::fs::read_dir(&folder).with_context(|| folder.display().to_string())?;
         for entry in entries {
-            let path = entry?.path();
+            let entry = entry?;
+            let path = entry.path();
             let relative = path.strip_prefix(root)?;
-            let relative = relative
-                .to_str()
-                .with_context(|| format!("{}: the name isn't UTF-8", path.display()))?;
-            if crate::plan::name(relative).starts_with('.') {
-                hidden.push(relative.to_owned());
+            let relative = computer::with_slashes(relative)
+                .with_context(|| format!("{}: the name isn't Unicode", path.display()))?;
+            let is_hidden = crate::plan::name(&relative).starts_with('.')
+                || computer::is_marked_hidden(&entry)
+                    .with_context(|| path.display().to_string())?;
+            if is_hidden {
+                hidden.push(relative);
                 continue;
             }
             let meta = path
@@ -40,7 +44,7 @@ pub fn local(
                 folders.push(path);
             } else if meta.is_file() {
                 files.push(LocalFile {
-                    path: relative.to_owned(),
+                    path: relative,
                     size: meta.len(),
                     modified: modified(&meta)?,
                 });

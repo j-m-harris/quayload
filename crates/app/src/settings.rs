@@ -31,11 +31,7 @@ impl Default for Settings {
 }
 
 fn path() -> Option<PathBuf> {
-    let base = match std::env::var_os("XDG_CONFIG_HOME").filter(|v| !v.is_empty()) {
-        Some(folder) => PathBuf::from(folder),
-        None => PathBuf::from(std::env::var_os("HOME")?).join(".config"),
-    };
-    Some(base.join("quayload/settings.json"))
+    Some(quayload_sync::computer::settings_folder()?.join("settings.json"))
 }
 
 impl Settings {

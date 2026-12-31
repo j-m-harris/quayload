@@ -1,5 +1,6 @@
 //! Lists phone folders and copies files from the phone.
 
+use crate::computer;
 use crate::execute::{Event, proceed};
 use crate::progress::Stage;
 use crate::scan;
@@ -174,6 +175,12 @@ pub async fn fetch(
 
     let mut wanted = Vec::new();
     for file in walked.files {
+        if !computer::can_hold(&file.path) {
+            outcome.not_copied += 1;
+            let (path, why) = (&file.path, "Not copied: Windows doesn't allow this name");
+            proceed(on_event(Event::LeftOut { path, why }))?;
+            continue;
+        }
         match std::fs::symlink_metadata(target.join(&file.path)) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => wanted.push(file),
             Err(e) => return Err(e).with_context(|| file.path.clone()),
@@ -191,8 +198,7 @@ pub async fn fetch(
         }
     }
     let bytes = wanted.iter().map(|f| f.entry.size).sum();
-    let disk = rustix::fs::statvfs(target).context("checking free space")?;
-    let free = disk.f_bavail.saturating_mul(disk.f_frsize);
+    let free = computer::free_space(target).context("checking free space")?;
     if bytes > free {
         bail!(
             "not enough free space on this computer: {:.1} MB needed, {:.1} MB free",
@@ -204,7 +210,8 @@ pub async fn fetch(
         files: wanted.len(),
         bytes,
     }))?;
-    for (folder, _) in &walked.folders {
+    let folders = walked.folders.iter().map(|f| &f.0);
+    for folder in folders.filter(|folder| computer::can_hold(folder)) {
         std::fs::create_dir_all(target.join(folder))
             .with_context(|| format!("creating the folder {folder}"))?;
     }

@@ -292,10 +292,8 @@ impl Tracker {
     }
 
     fn new(timings: Timings, save_to: Option<PathBuf>, request: &Request, now: Instant) -> Self {
-        let local = request
-            .local
-            .canonicalize()
-            .unwrap_or_else(|_| request.local.clone());
+        let local =
+            crate::computer::full_path(&request.local).unwrap_or_else(|_| request.local.clone());
         let pair = state::pair(&local, &request.phone_folder);
         let counts = timings.counts.get(&pair).copied();
         let mut tracker = Self::empty(timings, save_to, Some(pair), now);
