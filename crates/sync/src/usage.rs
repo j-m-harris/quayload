@@ -2,8 +2,7 @@
 
 use crate::browse::{Entry, read};
 use crate::execute::{Event, proceed};
-use crate::progress::Stage;
-use crate::session::{Source, connect};
+use crate::session::{Source, begin};
 use anyhow::{Context, Result};
 use mtp_rs::ObjectHandle;
 use mtp_rs::mtp::Storage;
@@ -70,7 +69,8 @@ impl Node {
     }
 }
 
-/// Node 0 is the top of the storage. Removed nodes stay in `nodes`, but nothing leads to them.
+/// Node 0 is the top of the phone. If the phone has several storages, they are its children. Removed nodes stay in
+/// `nodes`, but nothing leads to them.
 #[derive(Debug, Clone)]
 pub struct Tree {
     nodes: Vec<Node>,
@@ -186,13 +186,21 @@ impl Tree {
     }
 }
 
+/// How full a storage is.
+#[derive(Debug, Clone)]
+pub struct Space {
+    /// Its place in the tree.
+    pub node: usize,
+    pub capacity: u64,
+    pub free: u64,
+}
+
 /// A scan's results. It fills in as folders are read.
 #[derive(Debug, Clone, Default)]
 pub struct Usage {
     pub tree: Tree,
     pub device: String,
-    pub capacity: u64,
-    pub free: u64,
+    pub storages: Vec<Space>,
     /// Folders that couldn't be read, or only partly.
     pub unread: Vec<String>,
     /// Goes up with every change.
@@ -200,16 +208,51 @@ pub struct Usage {
 }
 
 impl Usage {
-    /// Space in use that file transfer doesn't show: apps, their private data and Android itself.
-    pub fn hidden(&self) -> u64 {
-        (self.capacity.saturating_sub(self.free)).saturating_sub(self.tree.node(Tree::TOP).size)
+    /// The storage holding this folder or file. The top, if that is what was asked about.
+    pub fn storage_of(&self, index: usize) -> usize {
+        let mut above = self.tree.lineage(index).into_iter();
+        let storage = above.find(|node| self.storages.iter().any(|s| s.node == *node));
+        storage.unwrap_or(Tree::TOP)
+    }
+
+    /// One storage, or all of them for the top.
+    fn within(&self, top: usize) -> impl Iterator<Item = &Space> {
+        let storages = self.storages.iter();
+        storages.filter(move |s| top == Tree::TOP || s.node == top)
+    }
+
+    /// Of a storage, or of the whole phone for the top.
+    pub fn capacity(&self, top: usize) -> u64 {
+        self.within(top).map(|s| s.capacity).sum()
+    }
+
+    /// Of a storage, or of the whole phone for the top.
+    pub fn free(&self, top: usize) -> u64 {
+        self.within(top).map(|s| s.free).sum()
+    }
+
+    /// Space in use that file transfer doesn't show: apps, their private data and Android itself. Of a storage, or of
+    /// the whole phone for the top.
+    pub fn hidden(&self, top: usize) -> u64 {
+        let hidden = |s: &Space| {
+            let used = s.capacity.saturating_sub(s.free);
+            used.saturating_sub(self.tree.node(s.node).size)
+        };
+        self.within(top).map(hidden).sum()
     }
 
     pub fn remove(&mut self, path: &str) {
-        let before = self.tree.node(Tree::TOP).size;
-        self.tree.remove(path);
-        self.free += before - self.tree.node(Tree::TOP).size;
         self.version += 1;
+        let Some(index) = self.tree.find(path) else {
+            return;
+        };
+        let storage = self.storage_of(index);
+        let before = self.tree.node(storage).size;
+        self.tree.remove(path);
+        let freed = before - self.tree.node(storage).size;
+        if let Some(space) = self.storages.iter_mut().find(|s| s.node == storage) {
+            space.free += freed;
+        }
     }
 }
 
@@ -223,30 +266,52 @@ pub async fn scan(
     usage: &Mutex<Usage>,
     mut on_event: impl FnMut(Event) -> ControlFlow<()>,
 ) -> Result<()> {
-    proceed(on_event(Event::Started {
-        stage: Stage::Connect,
-        path: "",
-    }))?;
-    let (device, storage) = connect(source).await?;
+    let (device, volumes) = begin(source, &mut on_event).await?;
     let info = device.device_info();
-    {
+    let storages: Vec<_> = {
         let mut usage = lock(usage);
         usage.device = format!("{} {}", info.manufacturer, info.model);
-        usage.capacity = storage.info().total_capacity;
-        usage.free = storage.info().free_space;
-    }
-    read_all(&storage, usage, on_event).await
+        let nodes = match volumes.several() {
+            true => usage.tree.add(Tree::TOP, &volumes.entries()),
+            false => vec![Tree::TOP],
+        };
+        let storages = volumes.iter().map(|volume| &volume.storage);
+        nodes.into_iter().zip(storages).collect()
+    };
+    lock(usage).storages = storages
+        .iter()
+        .map(|(node, storage)| Space {
+            node: *node,
+            capacity: storage.info().total_capacity,
+            free: storage.info().free_space,
+        })
+        .collect();
+    read_storages(&storages, usage, on_event).await
 }
 
-/// [`scan`], for a phone that is already connected.
+/// [`scan`], for the only storage of a phone that is already connected.
 pub async fn read_all(
     storage: &Storage,
     usage: &Mutex<Usage>,
+    on_event: impl FnMut(Event) -> ControlFlow<()>,
+) -> Result<()> {
+    read_storages(&[(Tree::TOP, storage)], usage, on_event).await
+}
+
+/// Takes each storage with its place in the tree.
+async fn read_storages(
+    storages: &[(usize, &Storage)],
+    usage: &Mutex<Usage>,
     mut on_event: impl FnMut(Event) -> ControlFlow<()>,
 ) -> Result<()> {
-    let mut queue: Vec<(usize, Option<ObjectHandle>)> = vec![(Tree::TOP, None)];
+    let is_storage = |folder: usize| storages.iter().any(|(node, _)| *node == folder);
+    // The last one in is read first.
+    let tops = storages.iter().rev();
+    let mut queue: Vec<_> = tops
+        .map(|(node, storage)| (*node, *storage, None))
+        .collect();
     let mut items = 0;
-    while let Some((folder, handle)) = queue.pop() {
+    while let Some((folder, storage, handle)) = queue.pop() {
         let path = lock(usage).tree.path(folder);
         let left = queue.len();
         let found = read(storage, handle, |read, more| {
@@ -267,7 +332,10 @@ pub async fn read_all(
                     folders_left: left,
                 }))?;
                 // Apps can delete a folder during a scan. A missing phone should end it.
-                let connected = storage.list_objects_stream(None).await.is_ok();
+                let mut connected = false;
+                for (_, storage) in storages {
+                    connected = connected || storage.list_objects_stream(None).await.is_ok();
+                }
                 if !connected || folder == Tree::TOP {
                     return Err(e).with_context(|| format!("reading {path}"));
                 }
@@ -285,11 +353,11 @@ pub async fn read_all(
         drop(usage);
         let folders = entries.iter().zip(added).filter(|(e, _)| e.is_dir);
         let folders = folders.map(|(e, index)| (e.name.as_str(), index, ObjectHandle(e.id)));
-        // The last one in is read first.
         let (slowest, others): (Vec<_>, Vec<_>) =
-            folders.partition(|(name, ..)| folder == Tree::TOP && *name == SLOWEST);
-        let order = slowest.into_iter().chain(others);
-        queue.extend(order.map(|(_, index, handle)| (index, Some(handle))));
+            folders.partition(|(name, ..)| is_storage(folder) && *name == SLOWEST);
+        let step = |(_, index, handle)| (index, storage, Some(handle));
+        queue.splice(0..0, slowest.into_iter().map(step));
+        queue.extend(others.into_iter().map(step));
     }
     Ok(())
 }
@@ -310,8 +378,11 @@ mod tests {
 
     fn usage() -> Usage {
         let mut usage = Usage {
-            capacity: 1000,
-            free: 200,
+            storages: vec![Space {
+                node: Tree::TOP,
+                capacity: 1000,
+                free: 200,
+            }],
             ..Usage::default()
         };
         let top = usage
@@ -335,7 +406,7 @@ mod tests {
         assert_eq!(dcim.by_kind, [30, 300, 0, 0]);
         assert_eq!(dcim.main_kind(), Kind::Video);
         assert_eq!(tree.node(Tree::TOP).size, 335);
-        assert_eq!(usage.hidden(), 465);
+        assert_eq!(usage.hidden(Tree::TOP), 465);
         let clip = tree.find("DCIM/Camera/b.mp4").unwrap();
         assert_eq!(tree.path(clip), "DCIM/Camera/b.mp4");
         let names = tree.largest_first(Tree::TOP);
@@ -349,8 +420,39 @@ mod tests {
         usage.remove("DCIM/nothing here");
         usage.remove("DCIM/Camera");
         let top = usage.tree.node(Tree::TOP);
-        assert_eq!((top.size, top.files, usage.free), (15, 2, 520));
-        assert_eq!(usage.hidden(), 465);
+        assert_eq!((top.size, top.files), (15, 2));
+        assert_eq!(usage.free(Tree::TOP), 520);
+        assert_eq!(usage.hidden(Tree::TOP), 465);
         assert_eq!(usage.tree.find("DCIM/Camera"), None);
+    }
+
+    #[test]
+    fn storages_are_counted_apart_and_together() {
+        let mut usage = Usage::default();
+        let nodes = usage.tree.add(0, &[entry("Own/", 0), entry("Card/", 0)]);
+        let sizes = [(1000, 200), (500, 400)];
+        let storages = nodes.iter().zip(sizes);
+        usage.storages = storages
+            .map(|(node, (capacity, free))| Space {
+                node: *node,
+                capacity,
+                free,
+            })
+            .collect();
+        let [own, card] = nodes[..] else { panic!() };
+        let dcim = usage.tree.add(own, &[entry("DCIM/", 0)])[0];
+        usage.tree.add(dcim, &[entry("a.jpg", 300)]);
+        let song = usage.tree.add(card, &[entry("b.mp3", 60)])[0];
+        assert_eq!(
+            (usage.storage_of(dcim), usage.storage_of(song)),
+            (own, card)
+        );
+        assert_eq!(usage.storage_of(Tree::TOP), Tree::TOP);
+        let hidden = [own, card, Tree::TOP].map(|top| usage.hidden(top));
+        assert_eq!(hidden, [500, 40, 540]);
+        usage.remove("Card/b.mp3");
+        let free = [own, card, Tree::TOP].map(|top| usage.free(top));
+        assert_eq!(free, [200, 460, 660]);
+        assert_eq!(usage.capacity(Tree::TOP), 1500);
     }
 }

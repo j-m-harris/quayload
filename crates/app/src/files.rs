@@ -21,6 +21,8 @@ pub struct Files {
     columns: [Column; 3],
     view: WeakEntity<BrowseView>,
     phone: PhoneInUse,
+    /// The rows are the phone's storages, which can only be opened.
+    pub storages: bool,
 }
 
 impl Files {
@@ -35,6 +37,7 @@ impl Files {
             ],
             view,
             phone,
+            storages: false,
         }
     }
 
@@ -215,7 +218,7 @@ impl TableDelegate for Files {
                 let _ = view.update(cx, |this, cx| act(this, &name, window, cx));
             })
         };
-        let busy = self.phone.get();
+        let busy = self.phone.get() || self.storages;
         let menu = match entry.is_dir {
             true => menu.item(action("Open", |this, name, _, cx| {
                 this.open_inside(name, cx)

@@ -3,7 +3,7 @@
 use crate::execute::{Event, proceed};
 use crate::progress::Stage;
 use crate::scan;
-use crate::session::{Source, connect};
+use crate::session::{Source, begin};
 use anyhow::{Context, Result, bail};
 use chrono::{Local, NaiveDateTime};
 use mtp_rs::ObjectHandle;
@@ -32,19 +32,26 @@ pub struct Listing {
     pub unreadable: usize,
 }
 
-/// List a phone folder. An empty `path` is the top of the phone's storage.
+/// List a phone folder. An empty `path` is the top of the phone, which lists its storages if there are several.
 pub async fn list(
     source: &Source,
     path: &str,
     mut on_event: impl FnMut(Event) -> ControlFlow<()>,
 ) -> Result<Listing> {
-    proceed(on_event(Event::Started {
-        stage: Stage::Connect,
-        path: "",
-    }))?;
-    let (device, storage) = connect(source).await?;
-    let folder = find(&storage, path).await?;
-    let (entries, unreadable) = read(&storage, folder, |items, left| {
+    let (device, volumes) = begin(source, &mut on_event).await?;
+    let info = device.device_info();
+    let device = format!("{} {}", info.manufacturer, info.model);
+    if path.is_empty() && volumes.several() {
+        return Ok(Listing {
+            device,
+            free_space: volumes.free_space(),
+            entries: volumes.entries(),
+            unreadable: 0,
+        });
+    }
+    let (storage, inside) = volumes.locate(path)?;
+    let folder = find(storage, inside).await?;
+    let (entries, unreadable) = read(storage, folder, |items, left| {
         on_event(Event::ReadPhone {
             folder: path,
             items,
@@ -52,9 +59,8 @@ pub async fn list(
         })
     })
     .await?;
-    let info = device.device_info();
     Ok(Listing {
-        device: format!("{} {}", info.manufacturer, info.model),
+        device,
         free_space: storage.info().free_space,
         entries,
         unreadable,
@@ -104,7 +110,7 @@ pub(crate) async fn read(
 #[derive(Debug, Clone)]
 pub struct Request {
     pub source: Source,
-    /// The phone folder holding `names`. Empty for the top of the storage.
+    /// The phone folder holding `names`. Empty for the top of the only storage.
     pub folder: String,
     /// Files and folders to copy. Folders are copied whole, including hidden files.
     pub names: Vec<String>,
@@ -128,13 +134,9 @@ pub async fn download(
     mut on_event: impl FnMut(Event) -> ControlFlow<()>,
 ) -> Result<Downloaded> {
     check_target(&request.target)?;
-    proceed(on_event(Event::Started {
-        stage: Stage::Connect,
-        path: "",
-    }))?;
-    let (_device, storage) = connect(&request.source).await?;
-    let (folder, names) = (&request.folder, &request.names);
-    fetch(&storage, folder, names, &request.target, on_event).await
+    let (_device, volumes) = begin(&request.source, &mut on_event).await?;
+    let (storage, folder) = volumes.locate(&request.folder)?;
+    fetch(storage, folder, &request.names, &request.target, on_event).await
 }
 
 fn check_target(target: &Path) -> Result<()> {

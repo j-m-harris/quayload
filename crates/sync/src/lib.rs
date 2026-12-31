@@ -11,5 +11,6 @@ pub mod remove;
 pub mod scan;
 pub mod session;
 pub mod state;
+pub mod storage;
 pub mod treemap;
 pub mod usage;

@@ -8,6 +8,8 @@ use std::path::PathBuf;
 pub struct Settings {
     pub local: String,
     pub phone_folder: String,
+    /// The storage to sync to. `None` is the phone's own.
+    pub phone_storage: Option<String>,
     pub trust_size: bool,
     pub skip: String,
     /// Where downloads go.
@@ -20,6 +22,7 @@ impl Default for Settings {
         Self {
             local: String::new(),
             phone_folder: "Music".into(),
+            phone_storage: None,
             trust_size: false,
             skip: String::new(),
             download_to: String::new(),

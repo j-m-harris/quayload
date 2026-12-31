@@ -21,12 +21,14 @@ Reports what a sync would do. Nothing changes without --apply.
   --trust-size   accept phone files whose size matches but whose date doesn't
   --delete       delete files that exist only on the phone
   --skip a,b     leave out files with these extensions, on both sides, such as --skip nfo,sfv,sh
+  --storage name use this storage of the phone, such as 'SD card'. The default is the phone's own
   --full         list every action, not only the first few of each kind";
 
 #[tokio::main]
 async fn main() -> Result<()> {
     let (mut carry_out, mut full, mut options) = (false, false, Options::default());
     let mut folders = Vec::new();
+    let mut storage = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -40,6 +42,7 @@ async fn main() -> Result<()> {
                     .map(|e| e.trim().trim_start_matches('.').to_lowercase());
                 options.skip.extend(extensions.filter(|e| !e.is_empty()));
             }
+            "--storage" => storage = Some(args.next().context("--storage needs a name")?),
             "--delete" => options.delete = true,
             flag if flag.starts_with('-') => bail!("unknown option {flag}\n\n{USAGE}"),
             _ => folders.push(arg),
@@ -52,6 +55,7 @@ async fn main() -> Result<()> {
     let request = Request {
         source: Source::Usb,
         local: PathBuf::from(local),
+        storage,
         phone_folder: phone_folder.clone(),
         options,
     };
@@ -72,9 +76,10 @@ async fn main() -> Result<()> {
     let comparison = compared?;
     let plan = &comparison.plan;
     println!(
-        "{} files here, {} on the phone, compared in {}\n",
+        "{} files here, {} on the phone ({}), compared in {}\n",
         comparison.local_files,
         comparison.phone_files,
+        comparison.storage,
         took(started.elapsed())
     );
     report(plan, &comparison.hidden, comparison.free_space, full);

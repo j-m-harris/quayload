@@ -1,4 +1,4 @@
-//! The whole phone's storage as one bar, whatever the map is showing.
+//! The storage that the map is showing part of, as one bar. At the top, that is all of the phone's storages.
 
 use super::{SpaceView, map};
 use crate::rows::size;
@@ -16,7 +16,9 @@ impl SpaceView {
     pub(super) fn render_storage(&self, usage: &Usage, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
         let ink: Hsla = rgb(map::INK).into();
-        let by_kind = usage.tree.node(Tree::TOP).by_kind;
+        let shown = usage.storage_of(self.zoom);
+        let (capacity, free) = (usage.capacity(shown), usage.free(shown));
+        let by_kind = usage.tree.node(shown).by_kind;
         let kinds = Kind::ALL.map(|kind| {
             let bytes = by_kind[kind as usize];
             (kind.title(), bytes, map::color(kind, cx), ink)
@@ -28,17 +30,17 @@ impl SpaceView {
         let others = [
             (
                 hidden,
-                usage.hidden(),
+                usage.hidden(shown),
                 theme.muted_foreground.opacity(0.3),
                 theme.foreground,
             ),
-            ("Free", usage.free, theme.background, theme.foreground),
+            ("Free", free, theme.background, theme.foreground),
         ];
         let parts = kinds.into_iter().chain(others);
         let parts = parts
             .filter(|part| part.1 > 0)
             .map(|(name, bytes, back, text)| {
-                let share = bytes as f32 / usage.capacity.max(1) as f32;
+                let share = bytes as f32 / capacity.max(1) as f32;
                 div()
                     .w(relative(share))
                     .h_full()
@@ -52,10 +54,15 @@ impl SpaceView {
                         part.px_2().child(format!("{name} {}", size(bytes)))
                     })
             });
-        let headline = match usage.capacity {
+        let mut headline = match capacity {
             0 => "Waiting for the phone".to_owned(),
-            capacity => format!("{} free of {}", size(usage.free), size(capacity)),
+            _ => format!("{} free of {}", size(free), size(capacity)),
         };
+        if shown != Tree::TOP {
+            headline = format!("{}: {headline}", usage.tree.node(shown).name);
+        } else if usage.storages.len() > 1 {
+            headline += &format!(" on {} storages", usage.storages.len());
+        }
         div()
             .v_flex()
             .gap_2()

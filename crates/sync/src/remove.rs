@@ -5,7 +5,7 @@ use crate::browse::{Entry, Wanted, check_all_found, read, walk};
 use crate::execute::{Event, proceed};
 use crate::progress::Stage;
 use crate::scan;
-use crate::session::{Source, connect};
+use crate::session::{Source, begin};
 use anyhow::{Context, Result};
 use mtp_rs::ObjectHandle;
 use mtp_rs::mtp::Storage;
@@ -86,28 +86,30 @@ pub async fn survey(
     request: Request,
     mut on_event: impl FnMut(Event) -> ControlFlow<()>,
 ) -> Result<Survey> {
-    proceed(on_event(Event::Started {
-        stage: Stage::Connect,
-        path: "",
-    }))?;
-    let (_device, storage) = connect(&request.source).await?;
-    look(&storage, request, on_event).await
+    let (_device, volumes) = begin(&request.source, &mut on_event).await?;
+    let folder = request.folder.clone();
+    let (storage, folder) = volumes.locate(&folder)?;
+    look_in(storage, folder, request, on_event).await
 }
 
-/// [`survey`], for a phone that is already connected.
+/// [`survey`], for a storage that is already connected. The request's folder is inside it.
 pub async fn look(
     storage: &Storage,
+    request: Request,
+    on_event: impl FnMut(Event) -> ControlFlow<()>,
+) -> Result<Survey> {
+    let folder = request.folder.clone();
+    look_in(storage, &folder, request, on_event).await
+}
+
+async fn look_in(
+    storage: &Storage,
+    folder: &str,
     request: Request,
     mut on_event: impl FnMut(Event) -> ControlFlow<()>,
 ) -> Result<Survey> {
     let choice = &request.choice;
-    let walked = walk(
-        storage,
-        &request.folder,
-        |e| choice.includes(e),
-        &mut on_event,
-    )
-    .await?;
+    let walked = walk(storage, folder, |e| choice.includes(e), &mut on_event).await?;
     let mut left_out: Vec<_> = walked
         .problems
         .into_iter()
@@ -230,31 +232,30 @@ pub async fn remove(
     removal: &Removal,
     mut on_event: impl FnMut(Event) -> ControlFlow<()>,
 ) -> Result<Removed> {
-    proceed(on_event(Event::Started {
-        stage: Stage::Connect,
-        path: "",
-    }))?;
     let source = &removal.request.source;
-    let (_device, storage) = connect(source).await?;
-    delete_all(&storage, removal, || source.is_present(), on_event).await
+    let (_device, volumes) = begin(source, &mut on_event).await?;
+    let (storage, folder) = volumes.locate(&removal.request.folder)?;
+    delete_all(storage, folder, removal, || source.is_present(), on_event).await
 }
 
-/// [`remove`], for a phone that is already connected.
+/// [`remove`], for a storage that is already connected. The request's folder is inside it.
 pub async fn carry_out(
     storage: &Storage,
     removal: &Removal,
     on_event: impl FnMut(Event) -> ControlFlow<()>,
 ) -> Result<Removed> {
-    delete_all(storage, removal, || true, on_event).await
+    let folder = &removal.request.folder;
+    delete_all(storage, folder, removal, || true, on_event).await
 }
 
 async fn delete_all(
     storage: &Storage,
+    folder: &str,
     removal: &Removal,
     is_present: impl Fn() -> bool,
     mut on_event: impl FnMut(Event) -> ControlFlow<()>,
 ) -> Result<Removed> {
-    let Request { folder, choice, .. } = &removal.request;
+    let choice = &removal.request.choice;
     // Read again, because the phone can give files other ids on each connection.
     let now = walk(storage, folder, |e| choice.includes(e), &mut on_event).await?;
     if let Choice::Named(names) = choice {

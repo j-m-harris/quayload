@@ -1,6 +1,6 @@
 //! The folders beside the file list. It only knows folders that have been read, and reads others as they are expanded.
 
-use super::{BrowseView, Phase, inside};
+use super::{BrowseView, Phase, inside, is_top};
 use gpui_kit::component::list::ListItem;
 use gpui_kit::component::menu::PopupMenuItem;
 use gpui_kit::component::tree::{TreeItem, tree};
@@ -87,6 +87,7 @@ impl BrowseView {
         let view = cx.entity().downgrade();
         let menu_view = view.clone();
         let phone = self.phone.clone();
+        let several = self.several();
         let muted = cx.theme().muted_foreground;
         let tree = tree(&self.tree, move |row, entry, _, _, _| {
             let item = entry.item();
@@ -130,7 +131,7 @@ impl BrowseView {
         })
         .context_menu(move |_, entry, menu, _, _| {
             let path = entry.item().id.to_string();
-            let is_top = path.is_empty();
+            let is_top = is_top(&path, several);
             let busy = phone.get();
             let action = |label: &'static str, act: Action| {
                 let (view, path) = (menu_view.clone(), path.clone());
@@ -169,7 +170,7 @@ impl BrowseView {
 mod tests {
     // Not everything: gpui has a `test` macro of its own.
     use super::{above, split};
-    use crate::browse_view::{inside, is_inside};
+    use crate::browse_view::{inside, is_inside, is_top};
 
     #[test]
     fn paths() {
@@ -182,6 +183,8 @@ mod tests {
             ("a".into(), "a/b".into())
         );
         assert!(is_inside("a/b", "a") && is_inside("a", ""));
+        assert!(is_top("", false) && is_top("", true) && is_top("SD card", true));
+        assert!(!is_top("DCIM", false) && !is_top("SD card/DCIM", true));
         assert!(!is_inside("ab", "a") && !is_inside("a", "a") && !is_inside("", ""));
     }
 }

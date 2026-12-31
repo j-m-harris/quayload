@@ -3,6 +3,7 @@
 use crate::plan::{Known, LocalFile, PART_SUFFIX, PhoneEntry, Plan, key, name, parent};
 use crate::progress::Stage;
 use crate::scan;
+use crate::storage::Names;
 use anyhow::{Context, Result, bail};
 use bytes::Bytes;
 use chrono::{Datelike, Timelike};
@@ -17,6 +18,10 @@ const CHUNK: usize = 1 << 20;
 
 #[derive(Debug)]
 pub enum Event<'a> {
+    /// The phone answered. These are the storages it has now.
+    Connected {
+        storages: &'a Names,
+    },
     /// So far. Sent after each folder.
     ReadComputer {
         files: usize,

@@ -76,6 +76,7 @@ async fn a_sync_picks_up_where_it_was_cut_off() {
     let request = Request {
         source: rig.source.clone(),
         local: rig.path("here"),
+        storage: None,
         phone_folder: "Music".into(),
         options: Options::default(),
     };

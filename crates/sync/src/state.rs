@@ -12,6 +12,15 @@ pub struct State {
     pairs: BTreeMap<String, Known>,
 }
 
+/// Names a folder pair. `storage` is only given for a storage other than the phone's own.
+pub(crate) fn pair_on(local: &Path, phone: &str, storage: Option<&str>) -> String {
+    let pair = pair(local, phone);
+    match storage {
+        Some(storage) => format!("{pair} on {}", storage.to_lowercase()),
+        None => pair,
+    }
+}
+
 pub(crate) fn pair(local: &Path, phone: &str) -> String {
     format!(
         "{} -> {}",
@@ -56,7 +65,8 @@ impl State {
         Ok(())
     }
 
-    pub fn known(&mut self, local: &Path, phone: &str) -> &mut Known {
-        self.pairs.entry(pair(local, phone)).or_default()
+    pub fn known(&mut self, local: &Path, phone: &str, storage: Option<&str>) -> &mut Known {
+        let pair = pair_on(local, phone, storage);
+        self.pairs.entry(pair).or_default()
     }
 }

@@ -36,8 +36,18 @@ fn write(root: &Path, path: &str, size: u64) {
 impl App {
     /// `phone` and `local` hold paths and sizes.
     fn start(name: &'static str, phone: &[(&str, u64)], local: &[(&str, u64)]) -> Self {
+        Self::start_with_card(name, phone, None, local)
+    }
+
+    fn start_with_card(
+        name: &'static str,
+        phone: &[(&str, u64)],
+        card: Option<&[(&str, u64)]>,
+        local: &[(&str, u64)],
+    ) -> Self {
         let folder = tempfile::tempdir().unwrap();
-        for (root, files) in [("phone", phone), ("local", local)] {
+        let card = card.map(|files| ("phone.sd", files));
+        for (root, files) in [("phone", phone), ("local", local)].into_iter().chain(card) {
             fs::create_dir(folder.path().join(root)).unwrap();
             for (path, size) in files {
                 write(&folder.path().join(root), path, *size);
@@ -587,6 +597,127 @@ fn space_shows_sizes_and_follows_deletions() {
     app.wait_for("the top", |app| app.names().len() == 3);
     let music = &app.rows()[0];
     assert!(music.starts_with("Music, 300.0 MB, 75.0%"), "{music}");
+}
+
+const OWN: &str = "Internal shared storage";
+
+#[test]
+fn browse_shows_both_storages() {
+    let mut app = App::start_with_card(
+        "storages-browse",
+        &[("DCIM/own.jpg", 5_000)],
+        Some(&[("DCIM/card.jpg", 6_000), ("song.mp3", 7_000)]),
+        &[],
+    );
+    app.act("click label:\"Browse phone\"");
+    app.wait_for("the storages", |app| app.names() == [OWN, "SD card"]);
+    assert_eq!(app.tree(), ["Phone", OWN, "SD card"]);
+    let target = app.path("got");
+    fs::create_dir(&target).unwrap();
+    app.fill("Folder to copy to", target.to_str().unwrap());
+
+    // A storage can be opened, but not downloaded, emptied or deleted.
+    app.click_row("SD card", "");
+    app.wait_for("the phone", |app| app.enabled("refresh"));
+    for id in ["download", "delete-selected", "empty-folder"] {
+        assert!(!app.enabled(id), "{id}");
+    }
+    app.open_row("SD card");
+    app.wait_for("the card", |app| app.names() == ["DCIM", "song.mp3"]);
+    assert!(!app.enabled("empty-folder"));
+    app.open_row("DCIM");
+    app.click_row("card.jpg", "");
+    app.press("download");
+    app.press("back");
+    assert!(target.join("card.jpg").exists());
+
+    app.click_tree(OWN, false, "");
+    app.wait_for("the phone's own storage", |app| app.names() == ["DCIM"]);
+    app.open_row("DCIM");
+    app.wait_for("the folder", |app| app.names() == ["own.jpg"]);
+
+    // Taking the card out leaves one storage, whose folders are at the top.
+    fs::rename(app.path("phone.sd"), app.path("card")).unwrap();
+    app.press("refresh");
+    app.wait_for("the top", |app| app.names() == ["DCIM"]);
+    app.wait_for("the tree", |app| app.tree() == ["Phone", "DCIM"]);
+    fs::rename(app.path("card"), app.path("phone.sd")).unwrap();
+    app.press("refresh");
+    app.wait_for("the storages", |app| app.names() == [OWN, "SD card"]);
+}
+
+#[test]
+fn sync_goes_to_the_storage_chosen() {
+    let mut app = App::start_with_card(
+        "storages-sync",
+        &[("Music/own.mp3", 500)],
+        Some(&[("Music/card.mp3", 600)]),
+        &[("new.mp3", 700)],
+    );
+    assert!(app.find("id:storage-0").is_empty(), "nothing to choose yet");
+    app.press("compare");
+    app.wait_for("the choice", |app| app.enabled("storage-1"));
+    assert_eq!(app.label("storage-0"), OWN);
+    assert_eq!(app.label("storage-1"), "SD card");
+    app.wait_for("the comparison", |app| app.enabled("sync"));
+
+    // Choosing another storage throws away the comparison.
+    app.press("storage-1");
+    app.wait_for("the comparison to go", |app| !app.enabled("sync"));
+    app.press("compare");
+    app.press("sync");
+    app.press("start");
+    app.wait_for("the sync", |app| app.exists("phone.sd/Music/new.mp3"));
+    assert!(!app.exists("phone/Music/new.mp3"));
+
+    app.press("storage-0");
+    app.press("compare");
+    app.press("sync");
+    app.press("start");
+    app.wait_for("the sync", |app| app.exists("phone/Music/new.mp3"));
+}
+
+#[test]
+fn space_covers_both_storages() {
+    let mut app = App::start_with_card(
+        "storages-space",
+        &[("DCIM/clip.mp4", 600_000_000)],
+        Some(&[("Music/song.mp3", 400_000_000)]),
+        &[],
+    );
+    // The Browse tab last saw the phone without its card.
+    fs::rename(app.path("phone.sd"), app.path("card")).unwrap();
+    app.act("click label:\"Browse phone\"");
+    app.wait_for("the phone", |app| app.names() == ["DCIM"]);
+    fs::rename(app.path("card"), app.path("phone.sd")).unwrap();
+
+    app.act("click label:Space");
+    app.press("scan");
+    app.wait_for("the scan", |app| app.enabled("rescan"));
+    assert_eq!(app.names(), [OWN, "SD card"]);
+    let both = "255.00 GB free of 256.00 GB on 2 storages";
+    assert_eq!(app.value("free-space"), both);
+    app.open_row("SD card");
+    app.wait_for("the card", |app| app.names() == ["Music"]);
+    let card = "SD card: 127.60 GB free of 128.00 GB";
+    assert_eq!(app.value("free-space"), card);
+    app.open_row("Music");
+    app.wait_for("the folder", |app| app.names() == ["song.mp3"]);
+    assert_eq!(app.value("free-space"), card);
+    app.press("reveal");
+    app.wait_for("the folder", |app| {
+        !app.find("id:download").is_empty() && app.names() == ["song.mp3"]
+    });
+    app.click_row("song.mp3", "");
+    app.press("delete-selected");
+    app.press("delete");
+    app.wait_for("the deletion", |app| !app.exists("phone.sd/Music/song.mp3"));
+    app.wait_for("the phone", |app| app.enabled("refresh"));
+    app.act("click label:Space");
+    app.wait_for("the map", |app| {
+        app.value("free-space") == "SD card: 128.00 GB free of 128.00 GB"
+    });
+    assert!(app.exists("phone/DCIM/clip.mp4"));
 }
 
 #[test]

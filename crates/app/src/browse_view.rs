@@ -25,6 +25,7 @@ use quayload_sync::browse::{Downloaded, Listing, Request};
 use quayload_sync::progress::{about, took};
 use quayload_sync::remove::Choice;
 use quayload_sync::session::Source;
+use quayload_sync::storage::Names;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -65,7 +66,9 @@ pub struct BrowseView {
     source: Source,
     phone: PhoneInUse,
     phase: Phase,
-    /// The folder on show. Empty for the top of the phone's storage.
+    /// The phone's storages, once it has answered. If there are several, every path starts with the name of one.
+    storages: Option<Names>,
+    /// The folder on show. Empty for the top of the phone.
     path: String,
     /// The folder last asked for. Differs from `path` until its list arrives.
     wanted: String,
@@ -155,6 +158,7 @@ impl BrowseView {
             source,
             phone,
             phase: Phase::Files,
+            storages: None,
             path: String::new(),
             wanted: String::new(),
             pending: false,
@@ -278,6 +282,7 @@ impl BrowseView {
             return;
         };
         let same_folder = self.path == self.wanted && self.about.is_some();
+        let storages = self.wanted.is_empty() && self.several();
         self.path = self.wanted.clone();
         if !same_folder {
             self.expanded.extend(tree::above(&self.path));
@@ -299,6 +304,7 @@ impl BrowseView {
                 false => Vec::new(),
             };
             table.clear_selection(cx);
+            table.delegate_mut().storages = storages;
             table.delegate_mut().show(listing.entries.clone());
             table.refresh(cx);
             if !selected.is_empty() {
@@ -326,6 +332,15 @@ impl BrowseView {
         else {
             return;
         };
+        let storages = work.tracker().storages.clone();
+        if storages.is_some() && storages != self.storages {
+            let is_change = self.storages.is_some();
+            self.storages = storages;
+            if is_change && !work.stopping() {
+                self.start_over(path, listing, cx);
+                return;
+            }
+        }
         let is_wanted = path == self.wanted;
         let name = path.clone();
         let failure = match listing {
@@ -368,6 +383,52 @@ impl BrowseView {
         }
         self.expand_next(cx);
         self.show_tree(cx);
+    }
+
+    /// A card was put in or taken out. That changes every path, so forget them all. Go back to the top, unless the
+    /// wanted folder was found regardless.
+    fn start_over(&mut self, path: String, listing: Result<Listing>, cx: &mut Context<Self>) {
+        self.remembered.clear();
+        self.expanded = HashSet::from([String::new()]);
+        self.to_expand.clear();
+        match listing {
+            Ok(listing) if path == self.wanted => {
+                self.to_expand = tree::above(&path);
+                self.show_nothing(path.clone(), cx);
+                self.remembered.insert(path, listing);
+                self.pending = false;
+                self.show_wanted(cx);
+                self.expand_next(cx);
+            }
+            _ => {
+                self.reveal = None;
+                self.show_nothing(String::new(), cx);
+                self.read_wanted(cx);
+            }
+        }
+        self.show_tree(cx);
+    }
+
+    /// Go to a folder that is about to be read.
+    fn show_nothing(&mut self, path: String, cx: &mut Context<Self>) {
+        self.path = path;
+        self.wanted = self.path.clone();
+        self.about = None;
+        self.files.update(cx, |table, cx| {
+            table.clear_selection(cx);
+            table.delegate_mut().show(Vec::new());
+            table.refresh(cx);
+        });
+    }
+
+    fn several(&self) -> bool {
+        let storages = self.storages.as_ref();
+        storages.is_some_and(|storages| !storages.all.is_empty())
+    }
+
+    /// The top of the phone or of one of its storages, so not something to download or delete.
+    fn is_top(&self, path: &str) -> bool {
+        is_top(path, self.several())
     }
 
     /// Says so while a remembered list is being checked.
@@ -604,14 +665,7 @@ impl BrowseView {
             return;
         }
         // The folder on show may be gone. This one isn't.
-        self.path = folder.clone();
-        self.wanted = self.path.clone();
-        self.about = None;
-        self.files.update(cx, |table, cx| {
-            table.clear_selection(cx);
-            table.delegate_mut().show(Vec::new());
-            table.refresh(cx);
-        });
+        self.show_nothing(folder.clone(), cx);
     }
 
     fn stop(&mut self, cx: &mut Context<Self>) {
@@ -692,7 +746,7 @@ impl BrowseView {
                 Button::new("empty-folder")
                     .outline()
                     .label("Empty this folder...")
-                    .disabled(self.phone.get() || !browsing || self.path.is_empty())
+                    .disabled(self.phone.get() || !browsing || self.is_top(&self.path))
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.ask_to_delete(
                             this.path.clone(),
@@ -804,7 +858,9 @@ impl BrowseView {
             format!("Selected {}.", parts.join(" and ")).into()
         };
         let browsing = matches!(self.phase, Phase::Files);
-        let ready = !self.phone.get() && !rows.is_empty() && !self.target(cx).is_empty();
+        // Storages are only for opening.
+        let usable = !rows.is_empty() && !(self.path.is_empty() && self.several());
+        let ready = !self.phone.get() && usable && !self.target(cx).is_empty();
         div()
             .v_flex()
             .gap_3()
@@ -836,7 +892,7 @@ impl BrowseView {
                         Button::new("delete-selected")
                             .outline()
                             .label("Delete selected...")
-                            .disabled(self.phone.get() || !browsing || rows.is_empty())
+                            .disabled(self.phone.get() || !browsing || !usable)
                             .on_click(
                                 cx.listener(|this, _, window, cx| this.delete_selected(window, cx)),
                             ),
@@ -923,6 +979,11 @@ fn inside(folder: &str, name: &str) -> String {
         "" => name.to_owned(),
         folder => format!("{folder}/{name}"),
     }
+}
+
+/// `several` is whether the first part of a path names a storage.
+fn is_top(path: &str, several: bool) -> bool {
+    path.is_empty() || (several && !path.contains('/'))
 }
 
 /// Everything is inside the top, which has an empty path.

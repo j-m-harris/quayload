@@ -5,6 +5,7 @@ use crate::plan::{Options, PhoneEntry, Plan, plan};
 use crate::progress::Stage;
 use crate::scan;
 use crate::state::State;
+use crate::storage::Volumes;
 use anyhow::{Context, Result, bail};
 use mtp_rs::ObjectHandle;
 use mtp_rs::mtp::{MtpDevice, Storage};
@@ -16,7 +17,8 @@ use std::path::PathBuf;
 pub enum Source {
     /// The first phone on USB.
     Usb,
-    /// A folder that stands in for a phone's storage.
+    /// A folder that stands in for a phone's storage. If the folder beside it with the extension `sd` exists, that is
+    /// its SD card.
     #[cfg(feature = "virtual-device")]
     Virtual(PathBuf),
 }
@@ -85,6 +87,8 @@ impl Source {
 pub struct Request {
     pub source: Source,
     pub local: PathBuf,
+    /// The storage holding `phone_folder`. `None` is the phone's own.
+    pub storage: Option<String>,
     pub phone_folder: String,
     pub options: Options,
 }
@@ -95,6 +99,8 @@ pub struct Comparison {
     pub request: Request,
     pub plan: Plan,
     pub device: String,
+    /// The storage that was compared.
+    pub storage: String,
     pub local_files: usize,
     pub phone_files: usize,
     /// Local paths left out because they are hidden.
@@ -114,6 +120,8 @@ struct Scanned {
     phone: Vec<PhoneEntry>,
     state: State,
     state_path: PathBuf,
+    /// How the record of this folder pair names the storage.
+    recorded_as: Option<String>,
     comparison: Comparison,
 }
 
@@ -122,7 +130,7 @@ pub async fn compare(
     request: Request,
     mut on_event: impl FnMut(Event) -> ControlFlow<()> + Send,
 ) -> Result<Comparison> {
-    Ok(scan_both(request, &mut on_event).await?.comparison)
+    Ok(scan_both(request, None, &mut on_event).await?.comparison)
 }
 
 /// Carry out an approved comparison.
@@ -132,7 +140,9 @@ pub async fn apply(
     approved: &Comparison,
     mut on_event: impl FnMut(Event) -> ControlFlow<()> + Send,
 ) -> Result<()> {
-    let mut now = scan_both(approved.request.clone(), &mut on_event).await?;
+    // By name, so that a card put in or taken out since then can't redirect it.
+    let storage = Some(approved.storage.as_str());
+    let mut now = scan_both(approved.request.clone(), storage, &mut on_event).await?;
     if !now.comparison.plan.same_actions(&approved.plan) {
         bail!(
             "the files have changed since they were compared. Nothing was changed: compare again"
@@ -146,7 +156,8 @@ pub async fn apply(
         phone_folder,
         ..
     } = &now.comparison.request;
-    let known = now.state.known(local, phone_folder);
+    let recorded_as = now.recorded_as.as_deref();
+    let known = now.state.known(local, phone_folder, recorded_as);
     let plan = &now.comparison.plan;
     let outcome = execute(
         &now.storage,
@@ -163,8 +174,10 @@ pub async fn apply(
     outcome
 }
 
+/// `approved` overrides the storage asked for.
 async fn scan_both(
     mut request: Request,
+    approved: Option<&str>,
     on_event: &mut (impl FnMut(Event) -> ControlFlow<()> + Send),
 ) -> Result<Scanned> {
     let shown = request.local.display().to_string();
@@ -178,20 +191,20 @@ async fn scan_both(
         bail!("{shown} has no files to sync");
     }
 
-    proceed(on_event(Event::Started {
-        stage: Stage::Connect,
-        path: "",
-    }))?;
-    let (device, storage) = connect(&request.source).await?;
+    let (device, volumes) = begin(&request.source, on_event).await?;
     if !device.capabilities().can_move || !device.supports_rename() {
         bail!("this phone doesn't support moving and renaming files");
     }
     if request.phone_folder.trim_matches('/').is_empty() {
         bail!("choose a folder on the phone, such as Music");
     }
+    let several = volumes.several();
+    let (volume, is_main) = volumes.choose(approved.or(request.storage.as_deref()))?;
+    let (storage, name) = (volume.storage, volume.name);
+    let place = if several { &name } else { "the phone" };
     let root = scan::find_folder(&storage, &request.phone_folder)
         .await?
-        .with_context(|| format!("{} isn't a folder on the phone", request.phone_folder))?;
+        .with_context(|| format!("{} isn't a folder on {place}", request.phone_folder))?;
     let phone = scan::phone(&storage, root, &mut *on_event).await?;
 
     let info = device.device_info();
@@ -201,10 +214,20 @@ async fn scan_both(
         Source::Virtual(folder) => folder.with_extension("state.json"),
     };
     let mut state = State::load(&state_path)?;
-    let known = state.known(&request.local, &request.phone_folder);
+    let recorded_as = (!is_main).then(|| name.clone());
+    let known = state.known(
+        &request.local,
+        &request.phone_folder,
+        recorded_as.as_deref(),
+    );
+    let mut shown = format!("{} {}", info.manufacturer, info.model);
+    if several {
+        shown += &format!(", {name}");
+    }
     let comparison = Comparison {
         plan: plan(&here, &phone, known, &request.options),
-        device: format!("{} {}", info.manufacturer, info.model),
+        device: shown,
+        storage: name,
         local_files: here.len(),
         phone_files: phone.iter().filter(|e| !e.is_dir).count(),
         hidden,
@@ -217,15 +240,30 @@ async fn scan_both(
         phone,
         state,
         state_path,
+        recorded_as,
         comparison,
     })
 }
 
-pub(crate) async fn connect(source: &Source) -> Result<(MtpDevice, Storage)> {
+/// Connect as the first step of a job.
+pub(crate) async fn begin(
+    source: &Source,
+    on_event: &mut impl FnMut(Event) -> ControlFlow<()>,
+) -> Result<(MtpDevice, Volumes)> {
+    proceed(on_event(Event::Started {
+        stage: Stage::Connect,
+        path: "",
+    }))?;
+    let (device, volumes) = connect(source).await?;
+    let storages = &volumes.names();
+    proceed(on_event(Event::Connected { storages }))?;
+    Ok((device, volumes))
+}
+
+async fn connect(source: &Source) -> Result<(MtpDevice, Volumes)> {
     let device = open(source).await?;
-    let storages = device.storages().await?;
-    let storage = storages.into_iter().next().ok_or(NotReady::Locked)?;
-    Ok((device, storage))
+    let volumes = Volumes::new(device.storages().await?).ok_or(NotReady::Locked)?;
+    Ok((device, volumes))
 }
 
 async fn open(source: &Source) -> Result<MtpDevice> {
@@ -239,15 +277,22 @@ async fn open(source: &Source) -> Result<MtpDevice> {
         #[cfg(feature = "virtual-device")]
         Source::Virtual(folder) => {
             use mtp_rs::virtual_device::{VirtualDeviceConfig, VirtualStorageConfig};
+            let storage = |description: &str, folder: &std::path::Path| VirtualStorageConfig {
+                description: description.into(),
+                capacity: 128_000_000_000,
+                backing_dir: folder.to_path_buf(),
+                read_only: false,
+            };
+            let mut storages = vec![storage("Internal shared storage", folder)];
+            let card = folder.with_extension("sd");
+            if card.is_dir() {
+                // First, as some phones have it.
+                storages.insert(0, storage(crate::storage::SIMULATED_CARD, &card));
+            }
             let device = MtpDevice::builder().open_virtual(VirtualDeviceConfig {
                 model: "Simulated phone".into(),
                 serial: folder.display().to_string(),
-                storages: vec![VirtualStorageConfig {
-                    description: "Simulated phone".into(),
-                    capacity: 128_000_000_000,
-                    backing_dir: folder.clone(),
-                    read_only: false,
-                }],
+                storages,
                 event_poll_interval: std::time::Duration::ZERO,
                 watch_backing_dirs: false,
                 // Close to a recent Pixel, so progress can be seen.

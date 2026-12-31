@@ -228,10 +228,10 @@ impl SpaceView {
         });
     }
 
-    /// Bytes to show for apps and system. Only the whole phone has them.
+    /// Bytes to show for apps and system. Only a whole storage, or the whole phone, has them.
     fn hidden(&self, usage: &Usage) -> u64 {
-        match self.show_hidden && self.zoom == Tree::TOP {
-            true => usage.hidden(),
+        match self.show_hidden && self.zoom == usage.storage_of(self.zoom) {
+            true => usage.hidden(self.zoom),
             false => 0,
         }
     }
@@ -480,8 +480,8 @@ impl SpaceView {
                 self.hidden_name().into(),
                 format!(
                     "{}, {} of the space in use. File transfer can't show what is in it.",
-                    size(usage.hidden()),
-                    share(usage.hidden())
+                    size(usage.hidden(self.zoom)),
+                    share(usage.hidden(self.zoom))
                 )
                 .into(),
             ),

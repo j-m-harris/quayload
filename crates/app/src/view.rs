@@ -12,12 +12,13 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::table::{DataTable, TableState};
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, StyledExt as _};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, Selectable as _, StyledExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use quayload_sync::plan::Options;
 use quayload_sync::progress::{Snapshot, Tracker, about, took};
 use quayload_sync::session::{Comparison, Request, Source};
+use quayload_sync::storage::Names;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -56,6 +57,10 @@ pub struct SyncView {
     phone: PhoneInUse,
     local: Entity<InputState>,
     phone_folder: Entity<InputState>,
+    /// The storage to sync to. `None` is the phone's own.
+    storage: Option<String>,
+    /// What the phone last offered.
+    storages: Names,
     skip: Entity<InputState>,
     trust_size: bool,
     delete: bool,
@@ -114,6 +119,8 @@ impl SyncView {
             phone,
             local,
             phone_folder,
+            storage: settings.phone_storage,
+            storages: Names::default(),
             skip,
             trust_size: settings.trust_size,
             delete: false,
@@ -244,6 +251,7 @@ impl SyncView {
         let request = Request {
             source: self.source.clone(),
             local: PathBuf::from(&local),
+            storage: self.storage.clone(),
             phone_folder: phone_folder.clone(),
             options: Options {
                 delete: self.delete,
@@ -258,6 +266,7 @@ impl SyncView {
         let saved = Settings::update(|settings| {
             settings.local = local;
             settings.phone_folder = phone_folder;
+            settings.phone_storage = self.storage.clone();
             settings.trust_size = self.trust_size;
             settings.skip = skip;
         });
@@ -345,6 +354,10 @@ impl SyncView {
 
     fn compared(&mut self, work: &Work, result: Result<Comparison>, cx: &mut Context<Self>) {
         let time = took(work.tracker().snapshot(Instant::now()).elapsed);
+        // Even a failed comparison can say what there is to choose from.
+        if let Some(storages) = work.tracker().storages.clone() {
+            self.storages = storages;
+        }
         let comparison = match result {
             Ok(comparison) => comparison,
             Err(_) if work.stopping() => {
@@ -444,8 +457,50 @@ impl SyncView {
         }
     }
 
+    fn choose_storage(&mut self, storage: Option<String>, cx: &mut Context<Self>) {
+        if self.storage != storage {
+            self.storage = storage;
+            self.settings_changed(cx);
+        }
+    }
+
+    /// What to call each storage that can be chosen, and what choosing it sets. Empty if there is no choice to make.
+    fn storage_choices(&self) -> Vec<(String, Option<String>)> {
+        let Names { all, main } = &self.storages;
+        let mut choices: Vec<_> = all
+            .iter()
+            .map(|name| {
+                let is_main = main.as_ref() == Some(name);
+                (name.clone(), (!is_main).then(|| name.clone()))
+            })
+            .collect();
+        if let Some(chosen) = &self.storage {
+            if choices.is_empty() {
+                choices.push(("Phone's own storage".into(), None));
+            }
+            // Chosen before, but not there now. It stays chosen until the person says otherwise.
+            if !choices.iter().any(|(_, sets)| *sets == self.storage) {
+                choices.push((chosen.clone(), self.storage.clone()));
+            }
+        }
+        choices
+    }
+
     fn render_settings(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let busy = self.busy();
+        let choices = self.storage_choices().into_iter().enumerate();
+        let choices: Vec<_> = choices
+            .map(|(n, (name, sets))| {
+                Button::new(("storage", n))
+                    .outline()
+                    .label(name)
+                    .selected(self.storage == sets)
+                    .disabled(busy)
+                    .on_click(
+                        cx.listener(move |this, _, _, cx| this.choose_storage(sets.clone(), cx)),
+                    )
+            })
+            .collect();
         let field = |label: &'static str, control: AnyElement| {
             div()
                 .h_flex()
@@ -482,6 +537,12 @@ impl SyncView {
                     .aria_label("Phone folder")
                     .into_any_element(),
             ))
+            .when(!choices.is_empty(), |settings| {
+                settings.child(field(
+                    "Phone storage",
+                    div().h_flex().gap_2().children(choices).into_any_element(),
+                ))
+            })
             .child(field(
                 "Skip file types",
                 Input::new(&self.skip)

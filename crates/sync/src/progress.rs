@@ -6,6 +6,7 @@ use crate::execute::Event;
 use crate::remove::Removal;
 use crate::session::{Comparison, Request, Source};
 use crate::state;
+use crate::storage::Names;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -226,6 +227,8 @@ pub struct Tracker {
     /// Total bytes sent at recent times.
     speed: VecDeque<(Instant, u64)>,
     pub finished: Vec<Finished>,
+    /// `None` until the phone has answered.
+    pub storages: Option<Names>,
 }
 
 const SPEED_WINDOW: Duration = Duration::from_secs(3);
@@ -324,6 +327,7 @@ impl Tracker {
             shown_left: None,
             speed: VecDeque::new(),
             finished: Vec::new(),
+            storages: None,
         }
     }
 
@@ -478,6 +482,7 @@ impl Tracker {
     pub fn on(&mut self, event: &Event, now: Instant) {
         self.heard = now;
         match *event {
+            Event::Connected { storages } => self.storages = Some(storages.clone()),
             Event::ReadComputer { files, folders } => {
                 self.enter(Stage::ReadComputer, now);
                 self.worked(files, now);
@@ -703,6 +708,7 @@ mod tests {
     fn request() -> Request {
         Request {
             source: Source::Usb,
+            storage: None,
             local: "/nowhere".into(),
             phone_folder: "Music".into(),
             options: Options::default(),
@@ -736,6 +742,7 @@ mod tests {
             request: request(),
             plan,
             device: String::new(),
+            storage: "Internal shared storage".into(),
             local_files: 100,
             phone_files: 100,
             hidden: Vec::new(),

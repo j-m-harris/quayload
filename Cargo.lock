@@ -5761,7 +5761,7 @@ dependencies = [
 
 [[package]]
 name = "quayload"
-version = "0.1.0"
+version = "0.2.0-alpha.1"
 dependencies = [
  "anyhow",
  "futures",
@@ -5776,7 +5776,7 @@ dependencies = [
 
 [[package]]
 name = "quayload_sync"
-version = "0.1.0"
+version = "0.2.0-alpha.1"
 dependencies = [
  "anyhow",
  "bytes",

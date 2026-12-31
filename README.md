@@ -58,6 +58,10 @@ dates. Files already on the computer are never overwritten: identical ones are s
 as not copied. Downloading again after a stop fetches the rest. Folders already opened show at once, while the app
 checks the phone for changes.
 
+If the phone has an SD card, the top of the Browse phone tab lists both storages, and the Space tab maps both. A sync
+goes to the phone's own storage. After the first Compare, the Sync tab offers the card as well. This needs version
+0.2.0, which is being tested.
+
 Delete selected asks one question, in a dialog, if only files are selected. If the selection has a folder in it, a
 report lists what would go and what would stay. Empty this folder gives the same report. It covers every file in the
 folder on show, and leaves subfolders and hidden files unless told otherwise. By default, a report only offers files
@@ -88,6 +92,7 @@ Options:
   that another tool copied.
 - `--delete` deletes files that exist only on the phone.
 - `--skip nfo,sfv,sh` leaves out files with those extensions, and the report lists them.
+- `--storage "SD card"` syncs to that storage. Without it, a sync goes to the phone's own storage.
 - `--full` lists every action.
 
 Ctrl-C stops a sync. Running it again picks up what is left.
@@ -108,6 +113,8 @@ Try the window with a folder standing in for the phone. The folder needs a `Musi
 ```sh
 FEATURES=testing ./run-app.sh --virtual /tmp/fake-phone /path/to/music Music
 ```
+
+If `/tmp/fake-phone.sd` exists too, it's the phone's SD card.
 
 ## Licence
 

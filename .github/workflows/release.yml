@@ -60,5 +60,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "QuayLoad ${GITHUB_REF_NAME#v}" \
-            --notes "Download the AppImage, make it executable and run it. The README has the requirements."
+          notes="Download the AppImage, make it executable and run it. The README has the requirements."
+          # A version such as 1.2.3-alpha.1 is for trying out, and doesn't become the latest release.
+          case "$GITHUB_REF_NAME" in
+          *-*) set -- --prerelease --notes "This is a test version. $notes" ;;
+          *) set -- --notes "$notes" ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "QuayLoad ${GITHUB_REF_NAME#v}" "$@"
