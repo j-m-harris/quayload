@@ -431,6 +431,11 @@ impl BrowseView {
         is_top(path, self.several())
     }
 
+    /// The rows on show are storages, which can only be opened.
+    fn only_opens(&self) -> bool {
+        self.path.is_empty() && self.several()
+    }
+
     /// Says so while a remembered list is being checked.
     fn checking(&self) -> Option<SharedString> {
         let Phase::Listing {
@@ -829,8 +834,8 @@ impl BrowseView {
         div().px_4().pb_3().child(bar)
     }
 
-    /// What is selected, and what can be done with it.
-    fn render_actions(&self, cx: &mut Context<Self>) -> Div {
+    /// What is selected, and how to delete it.
+    fn render_selection(&self, cx: &mut Context<Self>) -> Div {
         let (tone, status) = &self.status;
         let table = self.files.read(cx);
         let rows = table.selected_rows(cx);
@@ -858,72 +863,71 @@ impl BrowseView {
             format!("Selected {}.", parts.join(" and ")).into()
         };
         let browsing = matches!(self.phase, Phase::Files);
-        // Storages are only for opening.
-        let usable = !rows.is_empty() && !(self.path.is_empty() && self.several());
-        let ready = !self.phone.get() && usable && !self.target(cx).is_empty();
-        div()
-            .v_flex()
-            .gap_3()
-            .px_4()
-            .pb_3()
-            .child(
-                div()
-                    .h_flex()
-                    .gap_4()
-                    .child(
-                        match tone {
-                            Tone::Bad => activity::banner(Tone::Bad, cx),
-                            _ => div(),
-                        }
+        let usable = !rows.is_empty() && !self.only_opens();
+        div().px_4().pb_3().child(
+            div()
+                .h_flex()
+                .gap_4()
+                .child(
+                    match tone {
+                        Tone::Bad => activity::banner(Tone::Bad, cx),
+                        _ => div(),
+                    }
+                    .flex_1()
+                    .min_w_0()
+                    .font_medium()
+                    .text_color(tone.color(cx))
+                    .child(chosen),
+                )
+                .children(self.checking().or(self.about.clone()).map(|about| {
+                    div()
+                        .flex_none()
+                        .text_sm()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(about)
+                }))
+                .child(
+                    Button::new("delete-selected")
+                        .outline()
+                        .label("Delete selected...")
+                        .disabled(self.phone.get() || !browsing || !usable)
+                        .on_click(
+                            cx.listener(|this, _, window, cx| this.delete_selected(window, cx)),
+                        ),
+                ),
+        )
+    }
+
+    /// Where to copy the selection. This stays on show during progress: replacing it would lose what someone is typing.
+    fn render_target(&self, cx: &mut Context<Self>) -> Div {
+        let any = !self.files.read(cx).selected_rows(cx).is_empty();
+        let ready = !self.phone.get() && any && !self.only_opens() && !self.target(cx).is_empty();
+        div().px_4().pb_3().child(
+            div()
+                .h_flex()
+                .gap_3()
+                .child(div().flex_none().text_sm().child("Copy to"))
+                .child(
+                    div()
                         .flex_1()
-                        .min_w_0()
-                        .font_medium()
-                        .text_color(tone.color(cx))
-                        .child(chosen),
-                    )
-                    .children(self.checking().or(self.about.clone()).map(|about| {
-                        div()
-                            .flex_none()
-                            .text_sm()
-                            .text_color(cx.theme().muted_foreground)
-                            .child(about)
-                    }))
-                    .child(
-                        Button::new("delete-selected")
-                            .outline()
-                            .label("Delete selected...")
-                            .disabled(self.phone.get() || !browsing || !usable)
-                            .on_click(
-                                cx.listener(|this, _, window, cx| this.delete_selected(window, cx)),
-                            ),
-                    ),
-            )
-            .child(
-                div()
-                    .h_flex()
-                    .gap_3()
-                    .child(div().flex_none().text_sm().child("Copy to"))
-                    .child(
-                        div()
-                            .flex_1()
-                            .child(Input::new(&self.target).aria_label("Folder to copy to")),
-                    )
-                    .child(
-                        Button::new("browse-target")
-                            .outline()
-                            .label("Browse...")
-                            .on_click(
-                                cx.listener(|this, _, window, cx| this.choose_target(window, cx)),
-                            ),
-                    )
-                    .child(
-                        Button::new("download")
-                            .label("Download selected")
-                            .disabled(!ready)
-                            .when(ready, |button| button.primary())
-                            .on_click(cx.listener(|this, _, _, cx| this.download_selected(cx))),
-                    ),
-            )
+                        .child(Input::new(&self.target).aria_label("Folder to copy to")),
+                )
+                .child(
+                    Button::new("browse-target")
+                        .outline()
+                        .label("Browse...")
+                        .on_click(
+                            cx.listener(|this, _, window, cx| this.choose_target(window, cx)),
+                        ),
+                )
+                .child(
+                    Button::new("download")
+                        .label("Download selected")
+                        .disabled(!ready)
+                        .when(ready, |button| button.primary())
+                        .on_click(cx.listener(|this, _, _, cx| this.download_selected(cx))),
+                ),
+        )
     }
 }
 
@@ -934,11 +938,14 @@ impl Render for BrowseView {
             .v_flex()
             .size_full()
             .child(self.render_path(cx))
-            // They take turns, so the list below hardly moves.
+            // They take turns, so the list below moves less.
             .map(|view| match self.render_progress(cx) {
                 Some(progress) => view.child(progress),
-                None if self.lists_files() => view.child(self.render_actions(cx)),
+                None if self.lists_files() => view.child(self.render_selection(cx)),
                 None => view,
+            })
+            .when(self.lists_files(), |view| {
+                view.child(self.render_target(cx))
             })
             .when(matches!(self.phase, Phase::Ended(_)), |view| {
                 view.child(self.render_ended(cx))

@@ -23,6 +23,15 @@ pub enum Source {
     Virtual(PathBuf),
 }
 
+/// Lists from a simulated phone are nearly instant too. For tests, `QUAYLOAD_SIMULATED_LIST_DELAY` adds milliseconds.
+#[cfg(feature = "virtual-device")]
+pub(crate) fn simulate_slow_list() {
+    let delay = std::env::var("QUAYLOAD_SIMULATED_LIST_DELAY").ok();
+    if let Some(delay) = delay.and_then(|v| v.parse().ok()) {
+        std::thread::sleep(std::time::Duration::from_millis(delay));
+    }
+}
+
 /// Transfers with a simulated phone are nearly instant. For demonstrations, `QUAYLOAD_SIMULATED_SPEED` limits them to
 /// that many bytes a second.
 #[cfg(feature = "virtual-device")]

@@ -49,11 +49,32 @@ impl App {
         Self::start_with_card(name, phone, None, local)
     }
 
+    /// The phone takes this many milliseconds to list a folder.
+    fn start_slow(name: &'static str, phone: &[(&str, u64)], delay: &str) -> Self {
+        Self::start_with(
+            name,
+            phone,
+            None,
+            &[],
+            &[("QUAYLOAD_SIMULATED_LIST_DELAY", delay)],
+        )
+    }
+
     fn start_with_card(
         name: &'static str,
         phone: &[(&str, u64)],
         card: Option<&[(&str, u64)]>,
         local: &[(&str, u64)],
+    ) -> Self {
+        Self::start_with(name, phone, card, local, &[])
+    }
+
+    fn start_with(
+        name: &'static str,
+        phone: &[(&str, u64)],
+        card: Option<&[(&str, u64)]>,
+        local: &[(&str, u64)],
+        variables: &[(&str, &str)],
     ) -> Self {
         let folder = tempfile::tempdir().unwrap();
         let card = card.map(|files| ("phone.sd", files));
@@ -72,6 +93,7 @@ impl App {
             // Keeps clear of the settings of whoever runs this.
             .env("XDG_CONFIG_HOME", folder.path().join("config"))
             .env("XDG_STATE_HOME", folder.path().join("state"))
+            .envs(variables.iter().copied())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -97,10 +119,16 @@ impl App {
 
     /// Moving the simulated phone's folder away stands in for pulling the cable.
     fn unplug(&self) {
-        move_folder(&self.path("phone"), &self.path("away"));
+        let phone = self.path("phone");
+        move_folder(&phone, &self.path("away"));
+        // A file still being sent would make its folder again. A plain file in the way stops that.
+        while fs::File::create_new(&phone).is_err() {
+            let _ = fs::remove_dir_all(&phone);
+        }
     }
 
     fn replug(&self) {
+        fs::remove_file(self.path("phone")).unwrap();
         move_folder(&self.path("away"), &self.path("phone"));
     }
 
@@ -320,6 +348,23 @@ fn browse_downloads_files_and_folders() {
     app.open_row("DCIM");
     app.open_row("Camera");
     app.wait_for("the folder", |app| app.names() == ["a.jpg", "b.jpg"]);
+}
+
+#[test]
+fn a_slow_list_does_not_interrupt_typing() {
+    let mut app = App::start_slow("slow-list", &[("notes.txt", 20)], "2000");
+    app.act("click label:\"Browse phone\"");
+    let target = app.path("got");
+    fs::create_dir(&target).unwrap();
+    app.act("click label:\"Folder to copy to\"");
+    app.wait_for("the progress", |app| !app.find("id:stop").is_empty());
+    assert!(app.names().is_empty(), "the list is still loading");
+    app.act(&format!("type {}", target.display()));
+
+    app.click_row("notes.txt", "");
+    app.press("download");
+    app.press("back");
+    assert_eq!(fs::metadata(target.join("notes.txt")).unwrap().len(), 20);
 }
 
 /// Enough data that the cable can come out partway.

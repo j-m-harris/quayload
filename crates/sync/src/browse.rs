@@ -40,6 +40,8 @@ pub async fn list(
     mut on_event: impl FnMut(Event) -> ControlFlow<()>,
 ) -> Result<Listing> {
     let (device, volumes) = begin(source, &mut on_event).await?;
+    #[cfg(feature = "virtual-device")]
+    crate::session::simulate_slow_list();
     let info = device.device_info();
     let device = format!("{} {}", info.manufacturer, info.model);
     if path.is_empty() && volumes.several() {

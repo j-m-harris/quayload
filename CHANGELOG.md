@@ -3,6 +3,10 @@
 What changed in each version, for people who use QuayLoad. The Release workflow copies a version's section into its
 release notes. GitHub keeps the line breaks there, so each point stays on one line.
 
+## 0.2.1
+
+- **"Copy to" box:** typing in it is no longer cut off if the phone is slow to list its files. The box now stays on screen while they load.
+
 ## 0.2.0
 
 - **SD cards:** QuayLoad now shows a phone's SD card beside its own storage. Browse and Space cover both, and a sync can go to either.
